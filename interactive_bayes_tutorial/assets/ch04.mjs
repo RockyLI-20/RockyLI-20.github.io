@@ -1,5 +1,5 @@
-import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=fb47983cb44c';
-import {math} from './math.mjs?v=fb47983cb44c';
+import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=faf5af30a013';
+import {math} from './math.mjs?v=faf5af30a013';
 
 const {d3, Plot} = window;
 const element = name => document.getElementById('fed-' + name);
@@ -29,7 +29,13 @@ const pie = d3.pie().sort(null);
 const clientColors = ['var(--posterior)', 'var(--prior)', 'var(--evidence)', '#506c85', '#786131'];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const weightMarkup = weightPixels.map(([row, column], index) =>
-  `<span class="fed-weight" title="Digit 0 weight for pixel row ${row}, column ${column}">${math(`w_${index + 1}`)}<output>–</output></span>`).join('');
+  `<span class="fed-weight" title="Digit 0 weight for pixel row ${row}, column ${column}">
+    <svg class="fed-weight-links" viewBox="0 0 76 42" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M2 7 28 19 M2 21H28 M2 35 28 23"/>
+      <path d="M48 19 74 7 M48 21H74 M48 23 74 35"/>
+    </svg>
+    <span class="fed-weight-node">${math(`w_${index + 1}`)}<output>–</output></span>
+  </span>`).join('');
 element('server-weights').innerHTML = weightMarkup;
 const serverWeightOutputs = element('server-weights').querySelectorAll('output');
 const signed = d3.format('+.3f');

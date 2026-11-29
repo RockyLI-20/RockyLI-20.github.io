@@ -45,15 +45,14 @@
 .fed-server { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .7rem; border: 1px solid var(--rule); background: var(--bg); color: var(--posterior); }
 .fed-server-name { min-width: 10rem; text-align: left; }
 #fed-server-stage { display: block; color: var(--muted); font-size: .82rem; }
-.fed-weights { display: flex; justify-content: center; flex-wrap: wrap; gap: .25rem .65rem; margin: .3rem 0 .6rem; padding-inline: .3rem; }
-.fed-weight { --weight-edge: var(--fed-series, var(--posterior)); position: relative; display: grid; place-content: center; width: 2.65rem; aspect-ratio: 1; border: 1px solid var(--weight-edge); border-radius: 50%; background: var(--lab); color: var(--ink); font-size: .74rem; line-height: 1.05; }
-.fed-weight::before, .fed-weight::after { position: absolute; top: 50%; width: .27rem; border-top: 1px solid var(--weight-edge); content: ''; }
-.fed-weight::before { right: 100%; }
-.fed-weight::after { left: 100%; }
+.fed-weights { display: grid; justify-items: center; gap: .25rem; margin: .3rem 0 .6rem; }
+.fed-weight { --weight-edge: var(--fed-series, var(--posterior)); position: relative; display: grid; justify-items: center; width: min(100%, 4.75rem); }
+.fed-weight > .fed-weight-links { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--weight-edge); stroke-width: 1; }
+.fed-weight-node { position: relative; display: grid; place-content: center; width: 2.65rem; aspect-ratio: 1; border: 1px solid var(--weight-edge); border-radius: 50%; background: var(--lab); color: var(--ink); font-size: .74rem; line-height: 1.05; }
 .fed-weight .math-inline { margin: 0; color: var(--muted); }
 .fed-weight output { margin-top: .12rem; font-weight: 600; }
-.fed-server .fed-weights { margin: 0; flex-wrap: nowrap; }
-.fed-server svg, .fed-client-name svg { width: 1.65rem; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.fed-server .fed-weights { width: 4.75rem; margin: 0; }
+.fed-server > svg, .fed-client-name svg { width: 1.65rem; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .fed-links { position: relative; height: 3.5rem; }
 .fed-topology .fed-links svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: var(--rule); stroke-width: 1.5; }
 .fed-packet { position: absolute; z-index: 1; width: .55rem; height: .55rem; border-radius: 50%; translate: -50% -50%; opacity: 0; }
@@ -101,9 +100,6 @@
 @media (max-width: 480px) {
   .fed-client-name { display: grid; justify-items: center; }
   .fed-client-name, .fed-prediction, .fed-pie figcaption, .fed-sample-size { font-size: .82rem; }
-  .fed-client-node .fed-weights { flex-direction: column; align-items: center; }
-  .fed-server { display: inline-grid; grid-template-columns: auto 1fr; text-align: center; }
-  .fed-server .fed-weights { grid-column: 1 / -1; }
   .fed-server-name { min-width: 0; }
   .fed-pie-grid { gap: .25rem; }
   .fed-sample-size strong { display: block; }
