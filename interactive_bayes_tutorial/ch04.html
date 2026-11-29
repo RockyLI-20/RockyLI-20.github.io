@@ -1,0 +1,123 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 4. Bayesian Modeling for Heterogeneous Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=fb47983cb44c"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+  <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
+  <p class="bayes-context">STAT 6206 · Chapter 4</p>
+  <h1>Bayesian Modeling for Heterogeneous Data</h1>
+  <h2 class="bayes-advanced-title">Explore further</h2>
+
+  <details class="bayes-advanced" id="federated-learning">
+    <summary>Explore Federated Learning <span class="fed-recommended">(Recommended)</span></summary>
+    <div class="bayes-advanced-body">
+      <noscript><p>Enable JavaScript to run the experiment.</p></noscript>
+      <div class="fed-intro">
+        <h4>What is Federated Learning?</h4>
+        <p>Federated learning trains a shared model with data held by separate clients. Each client starts from the current global model, trains on its own data, and sends its fitted parameters to the server. The server combines those parameters and sends the new global model back. Keeping data local helps when it cannot be centralized, but training can be harder when clients see very different examples.</p>
+        <dl class="fed-terms">
+          <div><dt>Server</dt><dd>One coordinator for the shared model.</dd></div>
+          <div><dt>Client</dt><dd>One participant with its own training images.</dd></div>
+          <div><dt>Communication round</dt><dd>One broadcast, local training, and aggregation cycle.</dd></div>
+          <div><dt>Aggregation</dt><dd>FedAvg weights each client by its share of the training images.</dd></div>
+          <div><dt>Local updates</dt><dd>Each client trains on two batches of 32 images per round.</dd></div>
+        </dl>
+      </div>
+
+      <div class="fed-data">
+        <div>
+          <h4>Dataset: MNIST digits 0-4</h4>
+          <p><strong>Training set:</strong> 1,000 samples per digit, 5,000 total.<br>
+            <strong>Testing set:</strong> 250 samples per digit, 1,250 total.</p>
+          <p class="bayes-reference">Clients train a softmax classifier on 14 × 14 pixel averages. The examples show the original 28 × 28 images.</p>
+        </div>
+        <div class="fed-examples" aria-label="MNIST training examples">
+          <strong>Sample images</strong>
+          <figure><canvas width="28" height="28" role="img" aria-label="Handwritten zero"></canvas><figcaption>Digit 0</figcaption></figure>
+          <figure><canvas width="28" height="28" role="img" aria-label="Handwritten two"></canvas><figcaption>Digit 2</figcaption></figure>
+          <figure><canvas width="28" height="28" role="img" aria-label="Handwritten four"></canvas><figcaption>Digit 4</figcaption></figure>
+        </div>
+      </div>
+
+      <div class="fed-controls">
+        <label class="bayes-range">
+          <span>Clients <output id="fed-clients-value" for="fed-clients">4</output></span>
+          <input id="fed-clients" type="range" min="3" max="5" value="4">
+        </label>
+        <fieldset class="sampler-targets">
+          <legend>Label distribution</legend>
+          <label><input type="radio" name="fed-mode" value="iid" checked> IID</label>
+          <label><input type="radio" name="fed-mode" value="mild"> Mild heterogeneity</label>
+          <label><input type="radio" name="fed-mode" value="strong"> Strong heterogeneity</label>
+        </fieldset>
+        <label class="bayes-range">
+          <span>Communication rounds <output id="fed-rounds-value" for="fed-rounds">60</output></span>
+          <input id="fed-rounds" type="range">
+        </label>
+      </div>
+      <div class="bayes-utility fed-actions">
+        <button type="button" class="bayes-action" id="fed-start" disabled>Start training</button>
+        <button type="button" class="bayes-secondary" id="fed-live" disabled>Run live</button>
+        <button type="button" class="bayes-secondary" id="fed-pause" disabled>Pause</button>
+        <button type="button" class="bayes-secondary" id="fed-step" disabled>Step one round</button>
+        <button type="button" class="bayes-quiet" id="fed-reset" disabled>Reset</button>
+        <output id="fed-round" aria-live="off">Round 0 / 60</output>
+      </div>
+      <p class="bayes-reference fed-control-help">Run live leaves time to inspect each round. Changing a setting starts a new run with the same MNIST samples.</p>
+      <p id="fed-status" class="bayes-reference fed-status" role="status">Loading the MNIST subset…</p>
+
+      <figure class="bayes-figure fed-panel fed-network">
+        <h4>Server and clients</h4>
+        <ul class="fed-legend" aria-label="Network legend">
+          <li class="fed-global-packet">Global model to clients</li>
+          <li class="fed-local-packet">Updated parameters to server</li>
+        </ul>
+        <div class="fed-topology">
+          <div class="fed-server">
+            <svg viewBox="0 0 30 28" aria-hidden="true"><rect x="2" y="3" width="26" height="10" rx="1"/><rect x="2" y="15" width="26" height="10" rx="1"/><path d="M6 8h2m4 0h12M6 20h2m4 0h12"/></svg>
+            <div class="fed-server-name"><strong>Server</strong><span id="fed-server-stage">Global model</span></div>
+            <div id="fed-server-weights" class="fed-weights" role="group" aria-label="Server layer weights"></div>
+          </div>
+          <div id="fed-links" class="fed-links" aria-hidden="true"></div>
+          <div id="fed-network-clients" class="fed-client-grid"></div>
+        </div>
+        <figcaption>
+          The three circles show pixel weights for digit 0 in the same softmax layer. The server broadcasts its weights, then averages the updated weights using each client's sample size.
+          Each client classifies a fixed local example. Compare the prediction image with its target. Sharpness tracks the model’s probability for the true digit.
+        </figcaption>
+      </figure>
+
+      <div class="fed-panels">
+        <section class="fed-panel" aria-labelledby="fed-mix-title">
+          <h4 id="fed-mix-title">Client label distributions</h4>
+          <ul class="fed-legend fed-label-legend" aria-label="Digit legend">
+            <li class="fed-digit-0">Digit 0</li>
+            <li class="fed-digit-1">Digit 1</li>
+            <li class="fed-digit-2">Digit 2</li>
+            <li class="fed-digit-3">Digit 3</li>
+            <li class="fed-digit-4">Digit 4</li>
+          </ul>
+          <div id="fed-distribution"></div>
+        </section>
+        <figure class="bayes-figure fed-panel">
+          <h4>Test accuracy by round</h4>
+          <div id="fed-accuracy"></div>
+          <figcaption>
+            <ul id="fed-accuracy-value" class="fed-legend" aria-label="Current test accuracy"></ul>
+            All models use the same held-out test set. The faint dotted line marks 20% chance accuracy.
+          </figcaption>
+        </figure>
+      </div>
+
+      <section class="fed-panel fed-updates" aria-labelledby="fed-updates-title">
+        <h4 id="fed-updates-title">Parameter changes in the latest round</h4>
+        <p class="bayes-reference">Compare each uploaded client model with the new server model. A larger distance means the two parameter vectors differ more.</p>
+        <div id="fed-distances"><p>Step one round to see the distances.</p></div>
+      </section>
+      <p id="fed-takeaway" class="bayes-feedback" aria-live="off"></p>
+      <p>The server never sees the raw training data. It only averages the model parameters sent by clients.</p>
+      <p class="bayes-reference">Try IID and Strong heterogeneity with the same round budget. Compare accuracy and how far the client models drift. This motivates personalized federated learning and more robust aggregation methods.</p>
+      <p class="bayes-reference">Data: Yann LeCun, Corinna Cortes, and Christopher J. C. Burges, <a href="https://doi.org/10.5281/zenodo.10058130">MNIST</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). This lab subsamples and resizes the images. Algorithm: <a href="https://proceedings.mlr.press/v54/mcmahan17a.html">McMahan et al. (2017)</a>.</p>
+    </div>
+  </details>
+</article>
+<script src="assets/vendor/d3-7.9.0.min.js" defer></script>
+<script src="assets/vendor/plot-0.6.19.min.js" defer></script>
+<script src="assets/ch04.mjs?v=fb47983cb44c" type="module"></script>
+</main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI<span>✳</span></a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>
