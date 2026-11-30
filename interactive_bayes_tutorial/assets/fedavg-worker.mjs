@@ -1,10 +1,11 @@
-import {accuracy, displayedWeights, fitRound, initialParameters, partitionClients, predictExample, readMnistSubset, representativeImages} from './fedavg-math.mjs?v=faf5af30a013';
+import {accuracy, batchesPerRound, displayedWeights, fitRound, initialParameters, partitionClients, predictExample, readMnistSubset, representativeImages} from './fedavg-math.mjs?v=fd74b1af52b5';
 
 let dataset;
 let currentRun;
 let clients;
 let examples;
 let weights;
+let localUpdates;
 
 async function loadDataset() {
   const response = await fetch(new URL('./mnist-0-4-v1.bin', import.meta.url));
@@ -22,6 +23,7 @@ self.onmessage = async ({data}) => {
       if (runId !== currentRun) return;
       clients = partitionClients(data.clientCount, data.mode);
       examples = representativeImages(mnist.train, clients);
+      localUpdates = batchesPerRound(data.roundBudget);
       weights = initialParameters();
       const initialAccuracy = accuracy(weights, mnist.test);
       const serverWeights = displayedWeights(weights);
@@ -38,7 +40,7 @@ self.onmessage = async ({data}) => {
         }
       });
     } else if (runId === currentRun) {
-      const result = fitRound(await dataset, weights, clients, data.round, examples);
+      const result = fitRound(await dataset, weights, clients, data.round, examples, localUpdates);
       weights = result.weights;
       self.postMessage({type: 'round', runId, metrics: result.metrics});
     }

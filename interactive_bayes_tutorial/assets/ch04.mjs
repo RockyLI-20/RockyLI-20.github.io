@@ -1,5 +1,5 @@
-import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=faf5af30a013';
-import {math} from './math.mjs?v=faf5af30a013';
+import {batchesPerRound, imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=fd74b1af52b5';
+import {math} from './math.mjs?v=fd74b1af52b5';
 
 const {d3, Plot} = window;
 const element = name => document.getElementById('fed-' + name);
@@ -8,7 +8,6 @@ const clientInput = element('clients');
 const roundInput = element('rounds');
 Object.assign(roundInput, {min: roundLimits.min, max: roundLimits.max, value: roundLimits.initial});
 const radios = [...document.querySelectorAll('[name="fed-mode"]')];
-const start = element('start');
 const live = element('live');
 const pause = element('pause');
 const step = element('step');
@@ -24,18 +23,17 @@ const mode = () => radios.find(radio => radio.checked).value;
 const budget = () => +roundInput.value;
 const latest = () => history.at(-1);
 const defaultDistance = distances.innerHTML;
-const wedge = d3.arc().innerRadius(0).outerRadius(43);
-const pie = d3.pie().sort(null);
+const shareLabel = d3.format('.1~%');
 const clientColors = ['var(--posterior)', 'var(--prior)', 'var(--evidence)', '#506c85', '#786131'];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const weightMarkup = weightPixels.map(([row, column], index) =>
-  `<span class="fed-weight" title="Digit 0 weight for pixel row ${row}, column ${column}">
-    <svg class="fed-weight-links" viewBox="0 0 76 42" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M2 7 28 19 M2 21H28 M2 35 28 23"/>
-      <path d="M48 19 74 7 M48 21H74 M48 23 74 35"/>
-    </svg>
-    <span class="fed-weight-node">${math(`w_${index + 1}`)}<output>–</output></span>
-  </span>`).join('');
+const weightPositions = [15.7, 50, 84.3];
+const weightConnections = weightPositions.flatMap(y => weightPositions.map(to =>
+  `M4 ${y} 50 ${to} M50 ${y} 96 ${to}`)).join(' ');
+const weightMarkup = `<svg class="fed-weight-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  <path d="${weightConnections}" vector-effect="non-scaling-stroke"/>
+  ${weightPositions.map(y => `<circle cx="4" cy="${y}" r="1.7"/><circle cx="96" cy="${y}" r="1.7"/>`).join('')}
+</svg>` + weightPixels.map(([row, column], index) =>
+  `<span class="fed-weight-node" title="Digit 0 weight for pixel row ${row}, column ${column}">${math(`w_${index + 1}`)}<output>–</output></span>`).join('');
 element('server-weights').innerHTML = weightMarkup;
 const serverWeightOutputs = element('server-weights').querySelectorAll('output');
 const signed = d3.format('+.3f');
@@ -49,7 +47,7 @@ let worker;
 let runId = 0;
 let ready = false;
 let pending = false;
-let training = '';
+let running = false;
 let timer;
 let frame;
 let history = [];
@@ -59,24 +57,28 @@ let packets = [];
 let exchangeTimers = [];
 
 function updateButtons() {
-  const busy = pending || Boolean(training);
+  const busy = pending || running;
   const finished = latest()?.round === budget();
-  start.disabled = live.disabled = step.disabled = !ready || busy || finished;
-  pause.disabled = !training;
+  live.disabled = step.disabled = !ready || busy || finished;
+  pause.disabled = !running;
   reset.disabled = false;
   for (const control of [clientInput, roundInput, ...radios]) control.disabled = busy;
 }
 
 function drawDistributions() {
   const clients = partitionClients(+clientInput.value, mode());
-  element('distribution').innerHTML = `<div class="fed-client-grid fed-pie-grid" style="--fed-client-count:${clients.length}">${clients.map(({rows, counts}, index) => {
-    const labels = counts.map((count, digit) => `Digit ${digit}: ${percent(count / rows.length)}`);
+  element('distribution').innerHTML = `<div class="fed-client-grid fed-label-grid" style="--fed-client-count:${clients.length}">${clients.map(({rows, counts}, index) => {
+    const shares = counts.map(count => count / rows.length);
+    const labels = shares.map((share, digit) => `Digit ${digit}: ${shareLabel(share)}`);
     return `<div class="fed-distribution-client">
-      <figure class="fed-pie">
+      <figure class="fed-label-card">
         <figcaption>Client ${index + 1}</figcaption>
-        <svg viewBox="-48 -48 96 96" role="img" aria-label="Client ${index + 1} label shares. ${labels.join(', ')}">
-          ${pie(counts).map((arc, digit) => `<path class="fed-digit-${digit}" d="${wedge(arc)}"><title>${labels[digit]}</title></path>`).join('')}
-        </svg>
+        <div class="fed-label-columns" role="img" aria-label="Client ${index + 1} label shares. ${labels.join(', ')}">
+          ${shares.map((share, digit) => `<div class="fed-digit-column fed-digit-${digit}" style="--fed-share:${share * 100}%">
+            <div class="fed-digit-track"><span class="fed-digit-bar"></span><span class="fed-digit-percent">${shareLabel(share)}</span></div>
+            <span class="fed-digit-tick">${digit}</span>
+          </div>`).join('')}
+        </div>
       </figure>
       <p class="fed-sample-size">Sample size: <strong>${rows.length.toLocaleString('en')}</strong></p>
     </div>`;
@@ -236,7 +238,7 @@ function receive({data}) {
   pending = false;
   if (data.type === 'error') {
     ready = false;
-    training = '';
+    running = false;
     status.textContent = data.message + ' Select Reset to try again.';
     updateButtons();
     return;
@@ -254,12 +256,12 @@ function receive({data}) {
     });
     status.textContent = 'Ready to train.';
   } else {
-    if (training === 'live') animateExchange(previous, data.metrics);
+    if (running) animateExchange(previous, data.metrics);
     if (data.metrics.round === budget()) {
-      training = '';
+      running = false;
       status.textContent = 'Training complete.';
-    } else if (training) {
-      timer = setTimeout(requestRound, training === 'live' ? 620 : 0);
+    } else if (running) {
+      timer = setTimeout(requestRound, 620);
     } else {
       status.textContent = `Stopped at round ${data.metrics.round}.`;
     }
@@ -273,10 +275,11 @@ function configure() {
   clearTimeout(timer);
   runId++;
   ready = pending = false;
-  training = '';
+  running = false;
   history = [];
   element('clients-value').value = clientInput.value;
   element('rounds-value').value = roundInput.value;
+  element('local-batches').value = batchesPerRound(budget());
   status.textContent = 'Preparing the training split…';
   serverStage.textContent = 'Global model';
   serverWeightOutputs.forEach(output => { output.value = '–'; });
@@ -295,31 +298,30 @@ function configure() {
       receive({data: {type: 'error', runId, message: 'The training worker could not start.'}});
     };
   }
-  worker.postMessage({type: 'configure', runId, clientCount: +clientInput.value, mode: mode()});
+  worker.postMessage({type: 'configure', runId, clientCount: +clientInput.value, mode: mode(), roundBudget: budget()});
 }
 
 function requestRound() {
   clearExchange();
   const round = latest().round + 1;
   pending = true;
-  if (!training) status.textContent = `Training round ${round}…`;
+  if (!running) status.textContent = `Training round ${round}…`;
   worker.postMessage({type: 'round', runId, round});
   updateButtons();
 }
 
-function play(speed) {
-  training = speed;
-  status.textContent = speed === 'live' ? 'Playing one communication round at a time…' : 'Training…';
+function play() {
+  running = true;
+  status.textContent = 'Playing one communication round at a time…';
   requestRound();
 }
 
-start.addEventListener('click', () => play('fast'));
-live.addEventListener('click', () => play('live'));
+live.addEventListener('click', play);
 step.addEventListener('click', requestRound);
 reset.addEventListener('click', configure);
 pause.addEventListener('click', () => {
   clearTimeout(timer);
-  training = '';
+  running = false;
   status.textContent = pending ? 'Pausing after the current round…' : `Paused at round ${latest().round}.`;
   updateButtons();
 });

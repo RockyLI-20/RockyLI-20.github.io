@@ -2,14 +2,18 @@ export const classCount = 5;
 export const trainPerLabel = 1000;
 export const testPerLabel = 250;
 export const imageSide = 14;
-export const roundLimits = {min: 50, max: 80, initial: 60};
+export const roundLimits = {min: 10, max: 70, initial: 50};
 export const weightPixels = [[5, 5], [7, 7], [10, 10]];
 const imageSize = imageSide * imageSide;
 const originalImageSize = 28 * 28;
 const modelWidth = imageSize + 1;
 const batchSize = 32;
-const localUpdates = 2;
+const trainingBatches = 100;
 const nextSeed = seed => (Math.imul(1664525, seed) + 1013904223) >>> 0;
+
+export function batchesPerRound(roundBudget) {
+  return Math.max(2, Math.ceil(trainingBatches / roundBudget));
+}
 
 export function readMnistSubset(buffer) {
   const bytes = new Uint8Array(buffer);
@@ -120,7 +124,7 @@ export function predictExample(weights, train, {row, label}) {
   return {digit, label, confidence: scores[digit], trueProbability: scores[label]};
 }
 
-function fitClient(global, train, rows, seed, learningRate) {
+function fitClient(global, train, rows, seed, learningRate, localUpdates) {
   const weights = global.slice();
   const gradients = new Float64Array(weights.length);
   const scores = new Float64Array(classCount);
@@ -168,10 +172,13 @@ function distance(a, b) {
   return Math.sqrt(squared);
 }
 
-export function fitRound(dataset, global, clients, round, examples) {
-  const learningRate = 0.04 + 0.32 * Math.min(1, (round / 24) ** 2);
+export function fitRound(dataset, global, clients, round, examples, localUpdates) {
+  const completed = round * localUpdates;
+  const warmup = Math.min(1, (completed / 48) ** 2);
+  const cooldown = Math.max(0, Math.min(1, (trainingBatches - completed) / 24));
+  const learningRate = 0.02 + (0.02 + 0.48 * warmup) * cooldown;
   const updates = clients.map(({rows}, index) =>
-    fitClient(global, dataset.train, rows, 6206 + round * 31 + index, learningRate));
+    fitClient(global, dataset.train, rows, 6206 + round * 31 + index, learningRate, localUpdates));
   const weights = averageParameters(updates, clients.map(({rows}) => rows.length));
   return {
     weights,
