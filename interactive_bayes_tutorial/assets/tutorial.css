@@ -169,6 +169,16 @@
 .dispersion-charts .bayes-figure > p { min-height: 1.75em; }
 .bayes-legend .dispersion-key-interval::before { height: .65em; border: 0; background: #d6e4dc; }
 .dispersion-variance { margin-top: 1.25rem; max-width: 42rem; }
+.bayes-legend .ordinal-key-upper::before { border-top: 2px dashed var(--evidence); }
+.bayes-legend.ordinal-levels li::before { border-top: .65em solid var(--posterior); }
+.bayes-legend.ordinal-levels li:nth-child(2)::before { border-color: var(--evidence); }
+.bayes-legend.ordinal-levels li:nth-child(3)::before { border-color: var(--prior); }
+#ordinal-logit .bayes-model output { font-variant-numeric: tabular-nums; }
+#ordinal-curves { max-width: 48rem; margin-top: 1.25rem; }
+#ordinal-curves h3 { margin-bottom: .4rem; }
+@media (min-width: 900px) {
+  .bayes-pair.ordinal-fits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .sampler-targets { width: fit-content; padding: .35rem .6rem; margin: 0 0 1.1rem; border: 1px solid var(--rule); border-radius: .35rem; }
 .sampler-targets legend { padding-inline: .25rem; }
 .sampler-targets label { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .35rem; }

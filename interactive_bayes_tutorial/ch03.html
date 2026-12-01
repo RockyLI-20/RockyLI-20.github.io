@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 3. Bayesian Modeling for Mixed Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=76ca70c27606"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 3. Bayesian Modeling for Mixed Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=39b67a53519c"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 3</p>
   <h1>Bayesian Modeling for Mixed Data</h1>
@@ -269,6 +269,84 @@
       <p class="bayes-reference">Fits use a Laplace approximation for the coefficients and integrate over the negative binomial dispersion with numerical quadrature. <a href="https://mc-stan.org/docs/functions-reference/unbounded_discrete_distributions.html#negative-binomial-distribution-alternative-parameterization">Negative binomial parameterization</a></p>
     </div>
   </details>
+  <details class="bayes-advanced" id="ordinal-logit">
+    <summary>Explore Cumulative Logit Model for Ordinal Data</summary>
+    <div class="bayes-advanced-body">
+      <p>Simulate mild, moderate, or severe pain at different centered drug doses. At the highest doses, how do the models divide probability between moderate and severe pain?</p>
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>Data generation</strong> Centered dose <span data-tex="x\sim N(0,1.25^2)">x ∼ N(0, 1.25²)</span>. The ordered pain levels are 1 (mild), 2 (moderate), and 3 (severe). True cutpoints <span data-tex="\theta_1=0.5,\ \theta_2=3.">θ₁ = 0.5, θ₂ = 3.</span></p>
+        <p><strong>Sample sizes</strong> <output id="ordinal-training-size" for="ordinal-size">150</output> training and <output id="ordinal-test-size" for="ordinal-size">75</output> independent test patients. The test size is half the training size, rounded down.</p>
+        <p><strong>Cumulative logit</strong> <span data-tex="\operatorname{logit}P(Y\le j\mid x)=\theta_j-\beta x">logit P(Y ≤ j | x) = θⱼ − βx</span> for <span data-tex="j=1,2">j = 1, 2</span>. The fit estimates two ordered cutpoints and one shared slope.</p>
+        <p><strong>Category logit</strong> <span data-tex="\log\{P(Y=j\mid x)/P(Y=1\mid x)\}=a_j+b_jx">log{P(Y = j | x) / P(Y = 1 | x)} = aⱼ + bⱼx</span> for <span data-tex="j=2,3">j = 2, 3</span>. The fit estimates an intercept and slope for each level relative to mild pain.</p>
+        <p><strong>Fitting</strong> Both models use Gaussian shrinkage (SD 5). The cumulative fit also penalizes near-coincident cutpoints.</p>
+      </div>
+      <div class="bayes-count-controls">
+        <label class="bayes-range">
+          <span><span>True dose effect <span data-tex="\beta">β</span></span> <output id="ordinal-slope-value" for="ordinal-slope">1.00</output></span>
+          <input id="ordinal-slope" type="range" min="0" max="2.5" step="0.05" value="1" aria-describedby="ordinal-dose-hint">
+        </label>
+        <label class="bayes-range">
+          <span><span>Training sample size <span data-tex="n">n</span></span> <output id="ordinal-size-value" for="ordinal-size">150</output></span>
+          <input id="ordinal-size" type="range" min="30" max="300" step="1" value="150">
+        </label>
+      </div>
+      <p class="bayes-reference" id="ordinal-dose-hint">With a positive dose effect, the simulation makes severe pain more likely at higher doses.</p>
+      <div class="bayes-utility count-model-actions">
+        <button type="button" class="bayes-action" id="ordinal-resimulate">Resimulate data</button>
+        <button type="button" class="bayes-quiet" id="ordinal-reset">Reset to default</button>
+      </div>
+      <section id="ordinal-fits">
+        <ul class="bayes-legend ordinal-levels" aria-label="Pain level by bar segment">
+          <li>Mild</li>
+          <li>Moderate</li>
+          <li>Severe</li>
+        </ul>
+        <div class="bayes-pair glm-charts ordinal-fits">
+          <figure class="bayes-figure">
+            <h3>Observed</h3>
+            <div id="ordinal-observed"></div>
+          </figure>
+          <figure class="bayes-figure">
+            <h3>Cumulative logit</h3>
+            <div id="ordinal-ordered"></div>
+            <figcaption>
+              <strong>Test log likelihood</strong> <span id="ordinal-test-0"></span><br>
+              Train log likelihood <span id="ordinal-train-0"></span> · 3&nbsp;parameters
+            </figcaption>
+          </figure>
+          <figure class="bayes-figure">
+            <h3>Category logit</h3>
+            <div id="ordinal-unordered"></div>
+            <figcaption>
+              <strong>Test log likelihood</strong> <span id="ordinal-test-1"></span><br>
+              Train log likelihood <span id="ordinal-train-1"></span> · 4&nbsp;parameters
+            </figcaption>
+          </figure>
+        </div>
+        <p class="bayes-feedback count-model-comparison" id="ordinal-comparison" role="status"></p>
+        <p class="bayes-reference">Both models are evaluated on the same independent test patients. Higher test log likelihood indicates better predictions on those patients.</p>
+        <p class="bayes-reference">The five dose ranges split at −1.75, −0.60, 0.60, and 1.75. The percentages below each bar follow the legend order. Fitted bars average predictions over the same patients in each range.</p>
+      </section>
+      <figure class="bayes-figure" id="ordinal-curves">
+        <h3>Fitted cumulative probabilities</h3>
+        <ul class="bayes-legend" aria-label="Cumulative probability chart key">
+          <li><span data-tex="P(Y\le1)">P(Y ≤ 1)</span> · Mild</li>
+          <li class="ordinal-key-upper"><span data-tex="P(Y\le2)">P(Y ≤ 2)</span> · Mild or moderate</li>
+        </ul>
+        <div id="ordinal-cumulative"></div>
+        <figcaption id="ordinal-cumulative-values"></figcaption>
+      </figure>
+      <details class="bayes-explanation">
+        <summary>How it works</summary>
+        <p>Mild pain has probability <span data-tex="P(Y\le1)">P(Y ≤ 1)</span>. Moderate pain is the gap between the curves. Severe pain is <span data-tex="1-P(Y\le2)">1 − P(Y ≤ 2)</span>.</p>
+        <p>Category logit makes the log odds of severe versus mild pain linear in dose. Cumulative logit allows those log odds to bend because it makes the cumulative log odds linear.</p>
+        <p>The shared slope gives a common odds multiplier <span data-tex="e^\beta">eᵝ</span> for being above either cutpoint after a one-unit dose increase. The cutpoint penalty keeps the cumulative fit defined when the training sample has no moderate cases.</p>
+        <p>Sliders reuse the underlying random draws for a controlled comparison. <strong>Resimulate data</strong> draws a new training pool and test set.</p>
+        <p class="bayes-reference">STAT 6206 Chapter 3, pp. 19–21. <a href="https://mc-stan.org/docs/stan-users-guide/regression.html#ordered-logistic-and-probit-regression">Ordered logistic regression</a> · <a href="https://mc-stan.org/docs/stan-users-guide/regression.html#multi-logit-regression">Multi-logit regression</a></p>
+      </details>
+    </div>
+  </details>
   <a class="button toolbox-card-link bayes-next-chapter" href="ch04.html">Next chapter <span aria-hidden="true">→</span></a>
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
@@ -277,4 +355,5 @@
 <script src="assets/gibbs-lab.mjs?v=608a0d229a30" type="module"></script>
 <script src="assets/glmm-lab.mjs?v=76ca70c27606" type="module"></script>
 <script src="assets/dispersion-lab.mjs?v=608a0d229a30" type="module"></script>
+<script src="assets/ordinal-lab.mjs?v=39b67a53519c" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI<span>✳</span></a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>
