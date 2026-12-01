@@ -418,6 +418,33 @@
 .bayes-takeaway { border-left: 3px solid var(--accent); padding-left: .65rem; margin-top: 1rem; }
 .bayes-reference { color: var(--muted); font-size: .9rem; margin: .9rem 0 0; }
 
+.power-prior-intro p { max-width: 74ch; }
+.power-prior-studies { gap: .65rem; margin-bottom: .8rem; }
+.power-prior-study { border: 1px solid var(--rule); background: var(--lab); padding: .75rem .85rem; }
+.power-prior-study h3 { margin: 0; }
+.power-prior-study p { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .65rem; margin: .2rem 0 0; }
+.power-prior-study strong { color: var(--accent); font-size: 1.65rem; line-height: 1.25; }
+.power-prior-study span { color: var(--muted); }
+.power-prior-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .7rem 1.5rem; max-width: 48rem; margin: .8rem 0 1rem; }
+.power-prior-controls .bayes-range { margin: 0; }
+.power-prior-endpoints { display: flex; justify-content: space-between; gap: .5rem; margin: .1rem 0 0; color: var(--muted); font-size: .9rem; }
+.power-prior-borrowed { margin: 0; color: var(--muted); font-size: .92rem; }
+.power-prior-borrowed output { display: block; color: var(--accent); font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.power-prior-figure { padding: .8rem; border: 1px solid var(--rule); background: var(--lab); }
+.power-prior-figure .bayes-legend { margin-top: .5rem; }
+.bayes-legend .power-prior-key-baseline::before { border-top: 2px dashed var(--evidence); }
+.bayes-legend .power-prior-key-estimate::before { border-top: 2px dotted var(--muted); }
+.power-prior-statistics { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.power-prior-statistics strong { color: var(--ink); }
+.power-prior-conclusion { margin-top: .7rem; }
+.power-prior-notice { display: flex; align-items: flex-start; gap: .55rem; padding: .65rem .8rem; border-left: 2px solid var(--accent); background: #ebf0ea; }
+.power-prior-notice > svg { flex: none; width: 1rem; margin-top: .23em; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.power-prior-notice p { max-width: 74ch; margin: 0; }
+.power-prior-notice p + p { margin-top: .45rem; }
+@media (max-width: 560px) {
+  .power-prior-controls { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 800px) {
   .bayes-workbench { --bayes-columns: minmax(172px, .85fr) minmax(0, 2.3fr); grid-template-columns: minmax(0, 1fr); }
   .bayes-controls { border-right: 0; border-bottom: 1px solid var(--rule); }
