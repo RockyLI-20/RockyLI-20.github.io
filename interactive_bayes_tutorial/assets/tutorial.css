@@ -42,6 +42,9 @@
 .fed-network .fed-noticed { display: flex; align-items: flex-start; gap: .45rem; margin-top: .75rem; padding: .55rem .65rem; border-left: 2px solid var(--accent); background: var(--bg); }
 .fed-noticed > svg { flex: none; width: 1rem; margin-top: .18em; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .fed-noticed strong { margin-right: .2em; color: var(--ink); }
+.fed-reading { margin-top: 1rem; padding-top: .65rem; border-top: 1px solid var(--rule); }
+.fed-reading h4 { margin-bottom: .25rem; }
+.fed-reading p { margin: 0; max-width: 74ch; font-size: .92rem; }
 .fed-topology { max-width: 54rem; margin: .75rem auto; text-align: center; }
 .fed-server { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .7rem; border: 1px solid var(--rule); background: var(--bg); color: var(--posterior); }
 .fed-server-name { min-width: 10rem; text-align: left; }
@@ -160,6 +163,8 @@
 .bayes-legend :is(.glmm-key-truth, .glmm-key-fit)::before { width: .55rem; height: .55rem; border: 0; border-radius: 50%; }
 .bayes-legend .glmm-key-truth::before { border: 2px solid var(--evidence); }
 .bayes-legend .glmm-key-fit::before { background: var(--posterior); }
+.bayes-legend .glmm-key-range::before { border-top: 5px solid var(--posterior); opacity: .32; border-radius: 3px; }
+#glmm .bayes-figure > div { min-height: 225px; }
 .dispersion-controls .bayes-reference { margin: -.35rem 0 .45rem; }
 .dispersion-charts .bayes-figure > p { min-height: 1.75em; }
 .bayes-legend .dispersion-key-interval::before { height: .65em; border: 0; background: #d6e4dc; }
