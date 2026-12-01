@@ -1,4 +1,4 @@
-import {accuracy, batchesPerRound, displayedWeights, fitRound, initialParameters, partitionClients, predictExample, readMnistSubset, representativeImages} from './fedavg-math.mjs?v=fd74b1af52b5';
+import {accuracy, batchesPerRound, displayedWeights, fitRound, initialParameters, partitionClients, predictExample, readMnistSubset, representativeImages} from './fedavg-math.mjs?v=f1ba6066e94c';
 
 let dataset;
 let currentRun;

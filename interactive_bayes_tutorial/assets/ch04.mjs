@@ -1,5 +1,5 @@
-import {batchesPerRound, imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=fd74b1af52b5';
-import {math} from './math.mjs?v=fd74b1af52b5';
+import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=f1ba6066e94c';
+import {math} from './math.mjs?v=f1ba6066e94c';
 
 const {d3, Plot} = window;
 const element = name => document.getElementById('fed-' + name);
@@ -14,7 +14,6 @@ const step = element('step');
 const reset = element('reset');
 const status = element('status');
 const accuracyChart = element('accuracy');
-const distances = element('distances');
 const clientNodes = element('network-clients');
 const networkLinks = element('links');
 const serverStage = element('server-stage');
@@ -22,7 +21,6 @@ const percent = value => (value * 100).toFixed(1) + '%';
 const mode = () => radios.find(radio => radio.checked).value;
 const budget = () => +roundInput.value;
 const latest = () => history.at(-1);
-const defaultDistance = distances.innerHTML;
 const shareLabel = d3.format('.1~%');
 const clientColors = ['var(--posterior)', 'var(--prior)', 'var(--evidence)', '#506c85', '#786131'];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -37,11 +35,6 @@ const weightMarkup = `<svg class="fed-weight-links" viewBox="0 0 100 100" preser
 element('server-weights').innerHTML = weightMarkup;
 const serverWeightOutputs = element('server-weights').querySelectorAll('output');
 const signed = d3.format('+.3f');
-const feedback = {
-  iid: 'IID gives each client a similar mix of digits. Look for fast gains and relatively small distances between the fitted client models and the server.',
-  mild: 'Some digits are more common on particular clients. Check whether their local models move farther away from the new server model.',
-  strong: 'Clients specialize in different digits. Compare how far their local models drift and how well they classify the shared test set. The aggregated model can still improve as the clients contribute complementary information.'
-};
 
 let worker;
 let runId = 0;
@@ -216,16 +209,6 @@ function renderRound() {
   element('accuracy-value').innerHTML = current ? `<li class="fed-overall">Overall ${percent(current.accuracy)}</li>
     ${current.local.map((value, index) => `<li style="--fed-series:${clientColors[index]}">Client ${index + 1} ${percent(value)}</li>`).join('')}` : '';
   if (current && !exchangeTimers.length) drawModelState(current);
-  distances.innerHTML = current?.round ? `<dl>
-    ${current.drift.map((value, i) => `<div><dt>Client ${i + 1} to server</dt><dd>${value.toFixed(3)}</dd></div>`).join('')}
-    <div class="fed-server-move"><dt>Server change from last round</dt><dd>${current.serverMove.toFixed(3)}</dd></div>
-  </dl>` : defaultDistance;
-  const earlier = history[Math.max(0, history.length - 6)];
-  const delta = current?.round ? (current.accuracy - earlier.accuracy) * 100 : 0;
-  const change = current?.round
-    ? ` Server accuracy changed by ${delta >= 0 ? '+' : '−'}${Math.abs(delta).toFixed(1)} percentage points from round ${earlier.round} to round ${current.round}.`
-    : '';
-  element('takeaway').textContent = feedback[mode()] + change;
   drawAccuracy();
 }
 
@@ -279,7 +262,6 @@ function configure() {
   history = [];
   element('clients-value').value = clientInput.value;
   element('rounds-value').value = roundInput.value;
-  element('local-batches').value = batchesPerRound(budget());
   status.textContent = 'Preparing the training split…';
   serverStage.textContent = 'Global model';
   serverWeightOutputs.forEach(output => { output.value = '–'; });

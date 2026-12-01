@@ -188,9 +188,7 @@ export function fitRound(dataset, global, clients, round, examples, localUpdates
       local: updates.map(model => accuracy(model, dataset.test)),
       serverWeights: displayedWeights(weights),
       clientWeights: updates.map(displayedWeights),
-      predictions: updates.map((model, index) => predictExample(model, dataset.train, examples[index])),
-      drift: updates.map(model => distance(model, weights)),
-      serverMove: distance(weights, global)
+      predictions: updates.map((model, index) => predictExample(model, dataset.train, examples[index]))
     }
   };
 }
