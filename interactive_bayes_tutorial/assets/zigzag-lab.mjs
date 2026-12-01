@@ -21,7 +21,14 @@ const start = target.starts[0];
 const marginal = normalDensity(0, sigma);
 const [xDomain, yDomain] = target.domains;
 const [left, right] = xDomain;
-const binWidth = (right - left) / 30;
+const binCount = 30;
+const binWidth = (right - left) / binCount;
+const targetBins = d3.range(binCount).map(i => {
+  const lo = left + i * binWidth;
+  return binWidth / 6 * (marginal(lo) + 4 * marginal(lo + binWidth / 2) + marginal(lo + binWidth));
+});
+const tailMass = (1 - d3.sum(targetBins)) / 2;
+const targetMasses = [tailMass, ...targetBins, tailMass];
 const sampleInterval = 0.25;
 const budget = budgetProgress.max;
 const contourColor = '#77877d';
@@ -33,6 +40,7 @@ const rejectedColor = '#68716c';
 const xLabel = math('x_1');
 const yLabel = math('x_2');
 const integer = d3.format(',d');
+const percent = d3.format('.1%');
 const truth = d3.range(101).map(i => {
   const x = left + (right - left) * i / 100;
   return {x, density: marginal(x)};
@@ -51,14 +59,14 @@ let credit;
 
 function makeChain(seed, color) {
   return {random: d3.randomLcg(seed), color, draws: [], values: [],
-    bins: new Uint32Array(30), computeMs: 0};
+    bins: new Uint32Array(binCount + 2), computeMs: 0};
 }
 
 function record(chain, [x, y], rejected = false) {
   chain.draws.push({x, y, rejected});
   chain.values.push(x);
-  const bin = Math.floor((x - left) / binWidth);
-  if (bin >= 0 && bin < chain.bins.length) chain.bins[bin] += 1;
+  const bin = Math.floor((x - left) / binWidth) + 1;
+  chain.bins[Math.max(0, Math.min(binCount + 1, bin))] += 1;
 }
 
 function advance(count) {
@@ -86,8 +94,6 @@ function advance(count) {
     zz.time = nextTime;
     zz.point = move.next;
     zz.velocity = move.velocity;
-    zz.switches += Number(move.switched);
-    zz.skipped += Number(move.skipped);
   }
   zz.computeMs += performance.now() - begin;
   updates = end;
@@ -169,7 +175,7 @@ function renderDraws() {
 function renderHistogram() {
   const width = histogramHost.clientWidth;
   const height = 286;
-  const histogram = chain => Array.from(chain.bins, (count, i) => ({
+  const histogram = chain => Array.from(chain.bins.subarray(1, -1), (count, i) => ({
     lo: left + i * binWidth, hi: left + (i + 1) * binWidth,
     density: count / (Math.max(1, chain.values.length) * binWidth)
   }));
@@ -196,7 +202,11 @@ function renderHistogram() {
   budgetProgress.value = updates;
   byId('zigzag-mh-rejected').value = `${integer(mh.rejected)} rejected`;
   byId('zigzag-mh-bar').value = updates ? mh.rejected / updates : 0;
-  byId('zigzag-switches').textContent = `Zig-Zag: ${integer(zz.switches)} velocity flips · ${integer(zz.skipped)} candidate flips skipped while the path kept moving.`;
+  [[mh, 'mh'], [zz, 'zz']].forEach(([{bins, values}, id]) => {
+    byId(`zigzag-${id}-error`).value = values.length
+      ? percent(d3.sum(bins, (count, i) => Math.abs(count / values.length - targetMasses[i])) / 2)
+      : '—';
+  });
 }
 
 function renderMetrics() {
@@ -275,7 +285,7 @@ function reset() {
   zz = makeChain(6312, zzColor);
   zz.point = start.map(x => x / sigma);
   zz.velocity = [1, -1];
-  zz.time = zz.switches = zz.skipped = 0;
+  zz.time = 0;
   zz.sampleTime = sampleInterval;
   byId('zigzag-rho-value').value = rho.valueAsNumber.toFixed(2);
   if (lab.open) show();
