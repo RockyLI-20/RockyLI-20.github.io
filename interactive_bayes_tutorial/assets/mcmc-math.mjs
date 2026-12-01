@@ -44,11 +44,13 @@ export const targets = {
   }
 };
 
-export function mhMove(current, stepSize, target, normal, uniform) {
+export function mhMove(current, stepSize, target, normal, uniform, currentLogDensity = target.logDensity(current)) {
   const proposal = current.map(x => x + stepSize * normal());
-  const chance = Math.exp(Math.min(0, target.logDensity(proposal) - target.logDensity(current)));
+  const proposedLogDensity = target.logDensity(proposal);
+  const chance = Math.exp(Math.min(0, proposedLogDensity - currentLogDensity));
   const accepted = uniform() < chance;
-  return {current, proposal, chance, accepted, next: accepted ? proposal : current};
+  return {current, proposal, chance, accepted, next: accepted ? proposal : current,
+    nextLogDensity: accepted ? proposedLogDensity : currentLogDensity};
 }
 
 export function autocorrelation(values, maxLag = 40) {

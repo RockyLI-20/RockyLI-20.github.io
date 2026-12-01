@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 3. Bayesian Modeling for Mixed Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=39b67a53519c"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 3. Bayesian Modeling for Mixed Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=b831e4512097"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 3</p>
   <h1>Bayesian Modeling for Mixed Data</h1>
@@ -347,13 +347,80 @@
       </details>
     </div>
   </details>
+  <details class="bayes-advanced" id="zigzag">
+    <summary>Beyond MH Algorithm and Gibbs Sampler: More efficient sampling method (Recommended)</summary>
+    <div class="bayes-advanced-body">
+      <div class="zigzag-controls">
+        <section class="zigzag-budget" aria-labelledby="zigzag-budget-title">
+          <div class="zigzag-heading">
+            <h3 id="zigzag-budget-title">Sampling budget</h3>
+            <output id="zigzag-budget" aria-live="off">0 / 800</output>
+          </div>
+          <progress id="zigzag-budget-progress" max="800" value="0" aria-label="Sampling budget used per sampler"></progress>
+          <div class="zigzag-heading">
+            <small>Updates per sampler · MH proposals / Zig-Zag search windows</small>
+            <button type="button" class="bayes-action" id="zigzag-live">Run live</button>
+          </div>
+        </section>
+        <div>
+          <label class="bayes-range">
+            <span><span>MH proposal SD <span data-tex="\rho">ρ</span></span> <output id="zigzag-rho-value" for="zigzag-rho">1.50</output></span>
+            <input id="zigzag-rho" type="range" min="0.05" max="10" step="0.05" value="1.5" aria-describedby="zigzag-rho-hint">
+          </label>
+          <p class="bayes-reference" id="zigzag-rho-hint">Try 0.5, 3, or 10, then click Run live.</p>
+        </div>
+      </div>
+
+      <ul class="bayes-legend" aria-label="Chart key">
+        <li class="sampler-key-target">Banana contours / true marginal</li>
+        <li class="zigzag-key-zz">Zig-Zag</li>
+        <li class="zigzag-key-mh">MH</li>
+        <li class="zigzag-key-reject">Rejected MH step</li>
+      </ul>
+      <div class="bayes-pair zigzag-charts">
+        <figure class="bayes-figure sampler-panel">
+          <h3>Draws on the same target</h3>
+          <div id="zigzag-path"></div>
+          <figcaption>Dots accumulate as the samplers explore. Gray dashes mark where MH stayed after a rejection.</figcaption>
+        </figure>
+        <figure class="bayes-figure sampler-panel">
+          <h3>Draws along <span data-tex="x_1">x₁</span></h3>
+          <div id="zigzag-histogram"></div>
+          <figcaption>Repeated MH states count in the histogram. Zig-Zag draws are read at evenly spaced times along its path.</figcaption>
+        </figure>
+      </div>
+      <section class="sampler-panel zigzag-efficiency" aria-labelledby="zigzag-efficiency-title">
+        <h3 id="zigzag-efficiency-title">Sampling efficiency</h3>
+        <div class="bayes-pair zigzag-metrics">
+          <div>
+            <strong>MH</strong> <output id="zigzag-mh-rejected" aria-live="off">0 rejected</output>
+            <progress id="zigzag-mh-bar" class="zigzag-mh-bar" aria-label="Fraction of MH proposals rejected" max="1" value="0"></progress>
+            <output id="zigzag-mh-ess" aria-live="off">— effective draws / 1,000 updates</output>
+            <meter id="zigzag-mh-rate" aria-label="MH effective draws per 1,000 updates" max="200" value="0"></meter>
+          </div>
+          <div>
+            <strong>Zig-Zag</strong> <output id="zigzag-zz-rejected" aria-live="off">0 rejected</output>
+            <progress aria-label="Fraction of Zig-Zag updates with no movement" max="1" value="0"></progress>
+            <output id="zigzag-zz-ess" aria-live="off">— effective draws / 1,000 updates</output>
+            <meter id="zigzag-zz-rate" aria-label="Zig-Zag effective draws per 1,000 updates" max="200" value="0"></meter>
+          </div>
+        </div>
+        <p class="bayes-feedback" id="zigzag-conclusion" aria-live="off">Compare effective draws at the same update count.</p>
+        <p class="bayes-reference" id="zigzag-switches"></p>
+      </section>
+      <p class="bayes-reference"><strong>Recommended reading</strong> Joris Bierkens, Paul Fearnhead, and Gareth O. Roberts (2019).
+        <a href="https://doi.org/10.1214/18-AOS1715">The Zig-Zag Process and Super-Efficient Sampling for Bayesian Analysis of Big Data</a>.
+        <em>The Annals of Statistics</em>, 47(3), 1288–1320. DOI 10.1214/18-AOS1715.</p>
+    </div>
+  </details>
   <a class="button toolbox-card-link bayes-next-chapter" href="ch04.html">Next chapter <span aria-hidden="true">→</span></a>
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
 <script src="assets/vendor/plot-0.6.19.min.js" defer></script>
 <script src="assets/ch03.mjs?v=608a0d229a30" type="module"></script>
-<script src="assets/gibbs-lab.mjs?v=608a0d229a30" type="module"></script>
+<script src="assets/gibbs-lab.mjs?v=b831e4512097" type="module"></script>
 <script src="assets/glmm-lab.mjs?v=76ca70c27606" type="module"></script>
 <script src="assets/dispersion-lab.mjs?v=608a0d229a30" type="module"></script>
 <script src="assets/ordinal-lab.mjs?v=39b67a53519c" type="module"></script>
+<script src="assets/zigzag-lab.mjs?v=b831e4512097" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI<span>✳</span></a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

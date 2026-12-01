@@ -207,6 +207,34 @@
 .sampler-trace { border-top: 1px solid var(--rule); margin-top: .65rem; padding-top: .4rem; }
 .sampler-trace h4 { margin: 0 0 .15rem; color: var(--accent); }
 .sampler-conclusion { margin-top: .75rem; }
+#zigzag { --zigzag-color: #3e58a1; }
+.zigzag-controls { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 1.5rem; margin-bottom: 1rem; }
+.zigzag-budget { padding: .65rem 1rem .8rem; border-left: 3px solid var(--accent); background: #e9eee7; }
+.zigzag-budget h3 { margin: 0; }
+.zigzag-budget output { color: var(--accent); font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.zigzag-budget progress { display: block; width: 100%; margin: .25rem 0 .55rem; accent-color: var(--accent); }
+.zigzag-budget small { color: var(--muted); }
+.zigzag-budget .bayes-action { margin-left: auto; }
+.zigzag-controls .bayes-reference { margin: 0; }
+@media (max-width: 700px) {
+  .zigzag-controls { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+}
+.bayes-legend :is(.zigzag-key-mh, .zigzag-key-zz)::before { width: .53rem; height: .53rem; border: 0; border-radius: 50%; }
+.bayes-legend .zigzag-key-mh::before { background: var(--prior); }
+.bayes-legend .zigzag-key-zz::before { background: var(--zigzag-color); }
+.bayes-legend .zigzag-key-reject::before { border-top: 2px dashed var(--muted); }
+.zigzag-efficiency { margin-block: 1rem; }
+.zigzag-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; }
+.zigzag-metrics output { color: var(--muted); font-size: .92rem; font-variant-numeric: tabular-nums; }
+.zigzag-metrics { margin-block: .55rem; }
+.zigzag-metrics progress { display: block; width: 100%; height: .6rem; margin: .25rem 0; accent-color: var(--zigzag-color); }
+.zigzag-metrics .zigzag-mh-bar { accent-color: var(--prior); }
+.zigzag-metrics meter { display: block; width: 100%; height: .65rem; --rate-color: var(--zigzag-color); }
+#zigzag-mh-rate { --rate-color: var(--prior); }
+.zigzag-metrics meter::-webkit-meter-optimum-value { background: var(--rate-color); }
+.zigzag-metrics meter::-moz-meter-bar { background: var(--rate-color); }
+.zigzag-efficiency p { max-width: 74ch; margin: .4rem 0 0; }
+.zigzag-efficiency #zigzag-conclusion { max-width: none; }
 .bf-lab { max-width: 55rem; }
 .bf-models, .bf-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .bf-definitions { margin-bottom: .95rem; }

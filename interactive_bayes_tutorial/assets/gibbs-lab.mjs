@@ -1,6 +1,6 @@
-import {bananaTarget} from './gibbs-math.mjs?v=608a0d229a30';
+import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=b831e4512097';
 import {axisMath, math} from './math.mjs?v=608a0d229a30';
-import {autocorrelation, effectiveSamples, mhMove, tracePoints} from './mcmc-math.mjs?v=608a0d229a30';
+import {autocorrelation, effectiveSamples, mhMove, tracePoints} from './mcmc-math.mjs?v=b831e4512097';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -41,20 +41,6 @@ let lastTrace;
 let lastTarget;
 let lastDiagnostic;
 
-function targetContours({domains: [[left, right], [bottom, top]], logDensity}) {
-  const columns = 100;
-  const rows = 64;
-  const x = i => left + (right - left) * i / columns;
-  const y = i => bottom + (top - bottom) * i / rows;
-  const values = d3.range(rows).flatMap(row => d3.range(columns).map(col =>
-    Math.exp(logDensity([x(col + 0.5), y(row + 0.5)]))
-  ));
-  const peak = d3.max(values);
-  const rings = d3.contours().size([columns, rows]).thresholds([0.12, 0.32, 0.65].map(p => p * peak))(values)
-    .flatMap(level => level.coordinates.flat());
-  return rings.flatMap((ring, group) => ring.map(([col, row]) => ({x: x(col), y: y(row), group})));
-}
-
 function makeChains(seed) {
   return target.starts.slice(0, colors.length).map((state, index) => {
     const random = d3.randomLcg(seed + index);
@@ -79,7 +65,7 @@ function reset() {
   if (key !== targetKey) {
     targetKey = key;
     target = bananaTarget(sigmaValue, bendValue);
-    contours = targetContours(target);
+    contours = bananaContours(target, d3);
   }
   sd = complex ? proposal.valueAsNumber : sigmaValue;
   byId('sampler-proposal-value').value = proposal.value;

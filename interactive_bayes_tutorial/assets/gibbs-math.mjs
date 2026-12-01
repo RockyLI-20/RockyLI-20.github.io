@@ -42,3 +42,17 @@ export function bananaTarget(sigma, bend) {
     }
   };
 }
+
+export function bananaContours({domains: [[left, right], [bottom, top]], logDensity}, d3) {
+  const columns = 100;
+  const rows = 64;
+  const x = i => left + (right - left) * i / columns;
+  const y = i => bottom + (top - bottom) * i / rows;
+  const values = d3.range(rows).flatMap(row => d3.range(columns).map(col =>
+    Math.exp(logDensity([x(col + 0.5), y(row + 0.5)]))
+  ));
+  const peak = d3.max(values);
+  const rings = d3.contours().size([columns, rows]).thresholds([0.12, 0.32, 0.65].map(p => p * peak))(values)
+    .flatMap(level => level.coordinates.flat());
+  return rings.flatMap((ring, group) => ring.map(([col, row]) => ({x: x(col), y: y(row), group})));
+}
