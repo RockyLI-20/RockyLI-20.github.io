@@ -13,6 +13,25 @@ document.addEventListener('keydown', event => {
   }
 });
 
+const lowerSections = document.querySelectorAll('.site-entry > :not(:first-child)');
+if (lowerSections.length && 'IntersectionObserver' in window &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const anchor = document.getElementById(location.hash.slice(1));
+  const observer = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      target.classList.replace('site-entry-pending', 'site-entry-revealed');
+      observer.unobserve(target);
+    }
+  }, {rootMargin: '0px 0px 36px 0px'});
+
+  for (const section of lowerSections) {
+    if (section.contains(anchor) || section.getBoundingClientRect().top < window.innerHeight) continue;
+    section.classList.add('site-entry-pending');
+    observer.observe(section);
+  }
+}
+
 const buttons = document.querySelectorAll('.topic-button');
 function setPanel(button, panel, open) {
   button.setAttribute('aria-expanded', String(open));
