@@ -1,6 +1,7 @@
-import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=b831e4512097';
-import {axisMath, math} from './math.mjs?v=608a0d229a30';
-import {autocorrelation, effectiveSamples, mhMove, tracePoints} from './mcmc-math.mjs?v=b831e4512097';
+import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=cac5f4cf0ba4';
+import {axisMath, math} from './math.mjs?v=cac5f4cf0ba4';
+import {autocorrelation, effectiveSamples, mhMove, tracePoints} from './mcmc-math.mjs?v=cac5f4cf0ba4';
+import {reducedMotion} from './tutorial-ui.mjs?v=cac5f4cf0ba4';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -217,6 +218,7 @@ function render(update = 'all') {
   }
   if (update === 'trace') return;
   const complete = round >= budget;
+  live.textContent = reducedMotion.matches ? 'Run to 2,000 rounds' : 'Run live';
   live.disabled = Boolean(frame) || complete;
   pause.disabled = !frame;
   batch.disabled = Boolean(frame) || complete;
@@ -279,9 +281,18 @@ function runLive(now) {
 }
 
 live.addEventListener('click', () => {
+  if (reducedMotion.matches) {
+    advance(budget);
+    render();
+    return;
+  }
   lastStep = lastTrace = lastTarget = lastDiagnostic = performance.now();
   advance(1);
   frame = requestAnimationFrame(runLive);
+  render();
+});
+reducedMotion.addEventListener('change', () => {
+  stopLive();
   render();
 });
 pause.addEventListener('click', () => {

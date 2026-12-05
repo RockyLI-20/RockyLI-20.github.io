@@ -1,8 +1,9 @@
 import {
   betaDensity, betaUpdate, countHeads, logOdds, logOddsDensity, relativeLikelihood
-} from './bayes-math.mjs?v=608a0d229a30';
-import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=608a0d229a30';
-import {axisMath, betaMath, math, tex} from './math.mjs?v=608a0d229a30';
+} from './bayes-math.mjs?v=cac5f4cf0ba4';
+import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=cac5f4cf0ba4';
+import {axisMath, betaMath, math, tex} from './math.mjs?v=cac5f4cf0ba4';
+import {reducedMotion} from './tutorial-ui.mjs?v=cac5f4cf0ba4';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
@@ -18,7 +19,7 @@ const priors = {uniform: ['Uniform', 1, 1], jeffreys: ['Jeffreys', 0.5, 0.5], ha
 const growthLimit = 500;
 const growthSizes = [1, 2, 4, 8, 12, 18, 26, 38, 55, 80, 115, 160, 220, 300, 400, growthLimit];
 const growthFrameMs = 96;
-const stepManually = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stepManually = reducedMotion.matches;
 const coinPlots = new Map();
 const coinGrid = grid(0, 1, 160).map(t => Math.sin(Math.PI * t / 2) ** 2);
 let tosses = [];

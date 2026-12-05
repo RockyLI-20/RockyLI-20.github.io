@@ -1,4 +1,4 @@
-import {choleskySolver} from './inference-math.mjs?v=39b67a53519c';
+import {choleskySolver} from './inference-math.mjs?v=cac5f4cf0ba4';
 
 const precision = 1 / 25;
 const log1pExp = x => Math.max(x, 0) + Math.log1p(Math.exp(-Math.abs(x)));

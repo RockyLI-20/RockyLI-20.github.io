@@ -1,6 +1,7 @@
-import {normalDensity} from './bayes-math.mjs?v=608a0d229a30';
-import {acceptanceTrend, autocorrelation, effectiveSamples, mhMove, targets, tracePoints} from './mcmc-math.mjs?v=608a0d229a30';
-import {math, tex} from './math.mjs?v=608a0d229a30';
+import {normalDensity} from './bayes-math.mjs?v=cac5f4cf0ba4';
+import {acceptanceTrend, autocorrelation, effectiveSamples, mhMove, targets, tracePoints} from './mcmc-math.mjs?v=cac5f4cf0ba4';
+import {math, tex} from './math.mjs?v=cac5f4cf0ba4';
+import {reducedMotion} from './tutorial-ui.mjs?v=cac5f4cf0ba4';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
@@ -20,7 +21,6 @@ const integerTick = x => Number.isInteger(x) ? x : '';
 const stateText = state => state.map(x => x.toFixed(2)).join(', ');
 
 export function setupMcmcLab(draw) {
-  const lab = byId('mh-lab');
   const comparison = byId('mh-compare');
   const distribution = byId('mh-distribution');
   const coordinate = byId('mh-coordinate');
@@ -46,11 +46,10 @@ export function setupMcmcLab(draw) {
   function pause() {
     cancelAnimationFrame(liveRequest);
     liveRequest = 0;
-    liveButton.textContent = 'Run live';
+    liveButton.textContent = reducedMotion.matches ? 'Run to 2,000 steps' : 'Run live';
   }
 
   function renderActive(update = 'all') {
-    if (!lab.open) return;
     const groups = activeGroups();
     liveButton.disabled = groups.every(group => group.step >= liveLimit);
     liveStatus.hidden = !liveButton.disabled;
@@ -350,6 +349,8 @@ export function setupMcmcLab(draw) {
     const parts = Object.fromEntries(Array.from(card.querySelectorAll('[data-mh]'), el => [el.dataset.mh, el]));
     Object.assign(group, {card, parts});
     for (const [name, element] of Object.entries(parts)) element.id = `mh-${group.key}-${name}`;
+    parts['sd-label'].htmlFor = parts.sd.id;
+    parts['sd-value'].htmlFor.value = parts.sd.id;
     parts.title.textContent = group.label;
     parts.sd.value = group.sd;
     parts.sd.addEventListener('input', () => {
@@ -395,19 +396,23 @@ export function setupMcmcLab(draw) {
       renderActive();
       return;
     }
+    if (reducedMotion.matches) {
+      advanceLive(liveLimit);
+      return;
+    }
     liveButton.textContent = 'Pause';
     advanceLive(1);
     if (liveButton.disabled) return;
     lastStep = lastTarget = lastDiagnostic = performance.now();
     liveRequest = requestAnimationFrame(runLive);
   });
+  reducedMotion.addEventListener('change', () => {
+    pause();
+    renderActive();
+  });
   byId('mh-reset').addEventListener('click', () => {
     pause();
     for (const group of activeGroups()) reset(group);
-    renderActive();
-  });
-  lab.addEventListener('toggle', () => {
-    if (!lab.open) pause();
     renderActive();
   });
   window.addEventListener('resize', () => renderActive());

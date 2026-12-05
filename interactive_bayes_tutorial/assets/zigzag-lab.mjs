@@ -1,8 +1,8 @@
-import {normalDensity} from './bayes-math.mjs?v=608a0d229a30';
-import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=b831e4512097';
-import {axisMath, math} from './math.mjs?v=608a0d229a30';
-import {autocorrelation, effectiveSamples, mhMove} from './mcmc-math.mjs?v=b831e4512097';
-import {zigZagStep} from './zigzag-math.mjs?v=b831e4512097';
+import {normalDensity} from './bayes-math.mjs?v=cac5f4cf0ba4';
+import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=cac5f4cf0ba4';
+import {axisMath, math} from './math.mjs?v=cac5f4cf0ba4';
+import {autocorrelation, effectiveSamples, mhMove} from './mcmc-math.mjs?v=cac5f4cf0ba4';
+import {zigZagStep} from './zigzag-math.mjs?v=cac5f4cf0ba4';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -36,6 +36,7 @@ const theme = getComputedStyle(lab);
 const foreground = theme.color;
 const mhColor = theme.getPropertyValue('--prior').trim();
 const zzColor = theme.getPropertyValue('--zigzag-color').trim();
+const mhDash = '6,3';
 const rejectedColor = '#68716c';
 const xLabel = math('x_1');
 const yLabel = math('x_2');
@@ -132,8 +133,10 @@ function makeStage(width) {
   chart.append('defs').append('clipPath').attr('id', 'zigzag-sample-clip').append('rect')
     .attr('x', marginLeft).attr('y', marginTop).attr('width', plotWidth).attr('height', plotHeight);
   const overlay = chart.append('g').attr('clip-path', 'url(#zigzag-sample-clip)').attr('aria-hidden', 'true');
-  const current = [mhColor, zzColor].map(color => overlay.append('circle')
-    .attr('r', 4.2).attr('fill', color).attr('stroke', '#fffefa').attr('stroke-width', 1.2));
+  const current = [overlay.append('rect').attr('x', -4).attr('y', -4).attr('width', 8).attr('height', 8),
+    overlay.append('circle').attr('r', 4.2)];
+  current.forEach((mark, i) => mark.attr('fill', i === 0 ? mhColor : zzColor)
+    .attr('stroke', '#fffefa').attr('stroke-width', 1.2));
   const layer = document.createElement('div');
   layer.className = 'sampler-density-stage';
   layer.append(canvas, svg);
@@ -161,14 +164,15 @@ function renderDraws() {
         context.stroke();
       } else {
         context.globalAlpha = i === 0 ? 0.52 : 0.31;
-        context.arc(a, b, i === 0 ? 2.15 : 1.7, 0, 2 * Math.PI);
+        if (i === 0) context.rect(a - 2, b - 2, 4, 4);
+        else context.arc(a, b, 1.7, 0, 2 * Math.PI);
         context.fill();
       }
     }
     painted[i] = chain.draws.length;
   });
   [mh.point, zz.point.map(value => value * sigma)].forEach(([a, b], i) => {
-    current[i].attr('cx', x(a)).attr('cy', y(b)).attr('visibility', updates ? 'visible' : 'hidden');
+    current[i].attr('transform', `translate(${x(a)},${y(b)})`).attr('visibility', updates ? 'visible' : 'hidden');
   });
 }
 
@@ -184,7 +188,7 @@ function renderHistogram() {
     return [
       Plot.rectY(bins, {x1: 'lo', x2: 'hi', y: 'density', fill: chain.color, fillOpacity: 0.1}),
       Plot.line(bins.flatMap(({lo, hi, density}) => [[lo, density], [hi, density]]),
-        {stroke: chain.color, strokeWidth: 1.5, strokeOpacity: 0.85})
+        {stroke: chain.color, strokeWidth: 1.5, strokeOpacity: 0.85, strokeDasharray: chain === mh ? mhDash : null})
     ];
   });
   const svg = Plot.plot({

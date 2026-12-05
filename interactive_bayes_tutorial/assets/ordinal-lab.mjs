@@ -1,4 +1,4 @@
-import {cumulativeProbabilities, ordinalFits} from './ordinal-math.mjs?v=39b67a53519c';
+import {cumulativeProbabilities, ordinalFits} from './ordinal-math.mjs?v=cac5f4cf0ba4';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);

@@ -1,5 +1,6 @@
-import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=f1ba6066e94c';
-import {math} from './math.mjs?v=f1ba6066e94c';
+import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=cac5f4cf0ba4';
+import {math} from './math.mjs?v=cac5f4cf0ba4';
+import {reducedMotion} from './tutorial-ui.mjs?v=cac5f4cf0ba4';
 
 const {d3, Plot} = window;
 const element = name => document.getElementById('fed-' + name);
@@ -15,6 +16,7 @@ const reset = element('reset');
 const status = element('status');
 const accuracyChart = element('accuracy');
 const clientNodes = element('network-clients');
+const predictionCards = element('predictions');
 const networkLinks = element('links');
 const serverStage = element('server-stage');
 const percent = value => (value * 100).toFixed(1) + '%';
@@ -23,7 +25,8 @@ const budget = () => +roundInput.value;
 const latest = () => history.at(-1);
 const shareLabel = d3.format('.1~%');
 const clientColors = ['var(--posterior)', 'var(--prior)', 'var(--evidence)', '#506c85', '#786131'];
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const clientDashes = [null, '8,3', '2,3', '7,3,2,3', '4,2,2,2,2,2'];
+const overallDash = '11,5';
 const weightPositions = [15.7, 50, 84.3];
 const weightConnections = weightPositions.flatMap(y => weightPositions.map(to =>
   `M4 ${y} 50 ${to} M50 ${y} 96 ${to}`)).join(' ');
@@ -88,20 +91,25 @@ function drawNetwork() {
       <strong>Client ${index + 1}</strong>
     </div>
     <div class="fed-weights" role="group" aria-label="Client ${index + 1} layer weights">${weightMarkup}</div>
-    <span class="fed-image-label">Target</span>
-    <div class="fed-target fed-digit-image"><canvas width="${imageSide}" height="${imageSide}" role="img" aria-label="Target image"></canvas></div>
-    <span class="fed-image-label">Prediction</span>
-    <div class="fed-preview fed-digit-image"><canvas width="${imageSide}" height="${imageSide}" role="img" aria-label="Prediction preview"></canvas></div>
-    <span class="fed-prediction"></span>
   </div>`).join('');
+  predictionCards.style.setProperty('--fed-client-count', count);
+  predictionCards.innerHTML = positions.map((_, index) => `<section class="fed-prediction-card">
+    <h5>Client ${index + 1}</h5>
+    <div class="fed-prediction-example">
+      <div class="fed-digit-image"><canvas width="${imageSide}" height="${imageSide}" role="img" aria-label="Input digit"></canvas></div>
+      <p class="fed-prediction-labels">True label <strong>—</strong><br>Predicted label <strong>—</strong></p>
+    </div>
+    <ul class="fed-probabilities" aria-label="Predicted probabilities by digit">${d3.range(5).map(digit =>
+      `<li><span aria-hidden="true">${digit}</span><meter aria-label="Digit ${digit} probability" min="0" max="1" value="0" hidden></meter><span aria-hidden="true">—</span></li>`).join('')}</ul>
+  </section>`).join('');
   networkLinks.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${positions.map(x =>
     `<line x1="50" y1="0" x2="${x}" y2="100" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
     ${positions.map(x => `<span class="fed-packet" data-x="${x}%"></span>`).join('')}`;
-  previews = [...clientNodes.children].map(node => ({
-    target: node.querySelector('.fed-target canvas'),
-    canvas: node.querySelector('.fed-preview canvas'),
-    weights: node.querySelectorAll('.fed-weights output'),
-    prediction: node.querySelector('.fed-prediction')
+  previews = [...predictionCards.children].map((card, index) => ({
+    canvas: card.querySelector('canvas'),
+    weights: clientNodes.children[index].querySelectorAll('.fed-weights output'),
+    labels: card.querySelectorAll('.fed-prediction-labels strong'),
+    meters: card.querySelectorAll('meter')
   }));
   packets = [...networkLinks.querySelectorAll('.fed-packet')];
 }
@@ -164,14 +172,18 @@ function drawDigit(canvas, pixels, multiplier = 1) {
 }
 
 function drawPredictions(predictions) {
-  predictions.forEach(({digit, label, confidence, trueProbability}, index) => {
-    const {canvas, prediction} = previews[index];
-    const blur = 3.8 * Math.max(0, Math.min(1, (0.8 - trueProbability) / 0.6));
-    const description = `Model probability for the target digit ${label}: ${percent(trueProbability)}.`;
-    canvas.style.setProperty('--fed-blur', `${blur}px`);
-    canvas.setAttribute('aria-label', description);
-    canvas.title = description;
-    prediction.textContent = `Predicts ${digit} · ${percent(confidence)}`;
+  predictions.forEach(({digit, label, probabilities}, index) => {
+    const {labels, meters} = previews[index];
+    labels[0].textContent = label;
+    labels[1].textContent = digit;
+    meters.forEach((meter, k) => {
+      const value = probabilities[k];
+      const formatted = percent(value);
+      meter.hidden = false;
+      meter.value = value;
+      meter.setAttribute('aria-valuetext', formatted);
+      meter.nextElementSibling.textContent = formatted;
+    });
   });
 }
 
@@ -183,8 +195,6 @@ function drawExamples(examples) {
 
 function drawAccuracy() {
   chartWidth = accuracyChart.clientWidth;
-  const locals = history.flatMap(({round, local}) =>
-    local.map((accuracy, client) => ({round, client, accuracy})));
   accuracyChart.replaceChildren(Plot.plot({
     ariaLabel: 'Accuracy on the shared MNIST test set by communication round',
     width: Math.max(280, chartWidth),
@@ -192,22 +202,27 @@ function drawAccuracy() {
     marginLeft: 54,
     x: {domain: [0, budget()], label: 'Communication round', ticks: 6},
     y: {domain: [0, 1], label: 'Test accuracy', tickFormat: '.0%', grid: true},
-    color: {domain: d3.range(+clientInput.value), range: clientColors},
     marks: [
       Plot.ruleY([0.2], {stroke: 'var(--muted)', strokeDasharray: '1,4', strokeOpacity: 0.5}),
-      Plot.lineY(locals, {x: 'round', y: 'accuracy', stroke: 'client', strokeWidth: 1.75}),
-      Plot.lineY(history, {x: 'round', y: 'accuracy', stroke: 'var(--ink)', strokeWidth: 2.5, strokeDasharray: '7,4'}),
+      ...d3.range(+clientInput.value).map(client => Plot.lineY(history, {
+        x: 'round', y: d => d.local[client], stroke: clientColors[client], strokeWidth: 1.75, strokeDasharray: clientDashes[client]
+      })),
+      Plot.lineY(history, {x: 'round', y: 'accuracy', stroke: 'var(--ink)', strokeWidth: 2.5, strokeDasharray: overallDash}),
       Plot.dot(latest() ? [latest()] : [], {x: 'round', y: 'accuracy', fill: 'var(--ink)', r: 3.5})
     ]
   }));
+}
+
+function accuracyKey(color, dash) {
+  return `<svg viewBox="0 0 32 8" aria-hidden="true"><path d="M0 4h32" stroke="${color}" stroke-width="2"${dash ? ` stroke-dasharray="${dash}"` : ''}/></svg>`;
 }
 
 function renderRound() {
   frame = undefined;
   const current = latest();
   element('round').textContent = `Round ${current?.round ?? 0} / ${budget()}`;
-  element('accuracy-value').innerHTML = current ? `<li class="fed-overall">Overall ${percent(current.accuracy)}</li>
-    ${current.local.map((value, index) => `<li style="--fed-series:${clientColors[index]}">Client ${index + 1} ${percent(value)}</li>`).join('')}` : '';
+  element('accuracy-value').innerHTML = current ? `<li class="fed-overall">${accuracyKey('var(--ink)', overallDash)}Overall ${percent(current.accuracy)}</li>
+    ${current.local.map((value, index) => `<li>${accuracyKey(clientColors[index], clientDashes[index])}Client ${index + 1} ${percent(value)}</li>`).join('')}` : '';
   if (current && !exchangeTimers.length) drawModelState(current);
   drawAccuracy();
 }
@@ -232,10 +247,9 @@ function receive({data}) {
     ready = true;
     drawExamples(data.examples);
     data.clientImages.forEach((pixels, index) => {
-      const {canvas, target} = previews[index];
-      drawDigit(target, pixels, 255);
+      const {canvas} = previews[index];
       drawDigit(canvas, pixels, 255);
-      target.setAttribute('aria-label', `Target digit ${data.metrics.predictions[index].label}`);
+      canvas.setAttribute('aria-label', `Input digit ${data.metrics.predictions[index].label}`);
     });
     status.textContent = 'Ready to train.';
   } else {

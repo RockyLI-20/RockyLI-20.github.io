@@ -1,5 +1,5 @@
-import {normalDensity} from './bayes-math.mjs?v=608a0d229a30';
-import {mixtureDensity} from './inference-math.mjs?v=608a0d229a30';
+import {normalDensity} from './bayes-math.mjs?v=cac5f4cf0ba4';
+import {mixtureDensity} from './inference-math.mjs?v=cac5f4cf0ba4';
 
 const standard = normalDensity(0, 1);
 const logNormal = (x, mean, sd) => -0.5 * ((x - mean) / sd) ** 2 - Math.log(sd * Math.sqrt(2 * Math.PI));

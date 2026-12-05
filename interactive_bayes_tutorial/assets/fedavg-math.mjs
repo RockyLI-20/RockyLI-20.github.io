@@ -121,7 +121,7 @@ export function predictExample(weights, train, {row, label}) {
   const scores = new Float64Array(classCount);
   const digit = predictScores(weights, train, row, scores);
   probabilities(scores, scores[digit]);
-  return {digit, label, confidence: scores[digit], trueProbability: scores[label]};
+  return {digit, label, confidence: scores[digit], trueProbability: scores[label], probabilities: scores};
 }
 
 function fitClient(global, train, rows, seed, learningRate, localUpdates) {

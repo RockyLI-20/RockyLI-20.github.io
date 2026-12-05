@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Prior and Posterior Distribution | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=0eedbbe73b25"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Prior and Posterior Distribution | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=cac5f4cf0ba4"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 1</p>
   <h1>Prior, Likelihood and Posterior</h1>
@@ -7,14 +7,14 @@
     <h2 class="bayes-advanced-title" id="small-sample-title">Why do we need a Bayesian method? <span>(A small sample size example)</span></h2>
     <p>Toss a coin with an unknown probability <span data-tex="\theta">θ</span> of landing heads. Let <span data-tex="x">x</span> be the number of heads in <span data-tex="n">n</span> tosses.</p>
     <div class="bayes-count-controls small-sample-controls">
-      <label class="bayes-range">
-        <span><span>Heads <span data-tex="(x)">(x)</span></span> <output id="small-sample-x-value" for="small-sample-x">5</output></span>
+      <div class="bayes-range">
+        <span><label for="small-sample-x">Heads <span data-tex="(x)">(x)</span></label> <output id="small-sample-x-value" for="small-sample-x">5</output></span>
         <input id="small-sample-x" type="range" min="0" max="10" value="5">
-      </label>
-      <label class="bayes-range">
-        <span><span>Tosses <span data-tex="(n)">(n)</span></span> <output id="small-sample-n-value" for="small-sample-n">5</output></span>
+      </div>
+      <div class="bayes-range">
+        <span><label for="small-sample-n">Tosses <span data-tex="(n)">(n)</span></label> <output id="small-sample-n-value" for="small-sample-n">5</output></span>
         <input id="small-sample-n" type="range" min="1" max="10" value="5">
-      </label>
+      </div>
       <button type="button" class="bayes-secondary" id="small-sample-extreme">Try extreme case (10/10)</button>
     </div>
     <p class="bayes-reference">(Try all heads to see how the prior tempers an extreme small-sample estimate.)</p>
@@ -49,14 +49,14 @@
         <button type="button" class="bayes-action" data-toss="T">Add tails</button>
       </div>
       <p class="bayes-mobile-means" id="mobile-means" aria-hidden="true"></p>
-      <label class="bayes-range">
-        <span>Simulated chance of heads <output id="coin-bias-value" for="coin-bias"></output></span>
+      <div class="bayes-range">
+        <span><label for="coin-bias">Simulated chance of heads</label> <output id="coin-bias-value" for="coin-bias"></output></span>
         <input id="coin-bias" type="range" min="0" max="1" step="0.01" value="0.5">
-      </label>
-      <label class="bayes-range">
-        <span>Tosses to simulate <output id="simulate-count-value" for="simulate-count">10</output></span>
+      </div>
+      <div class="bayes-range">
+        <span><label for="simulate-count">Tosses to simulate</label> <output id="simulate-count-value" for="simulate-count">10</output></span>
         <input id="simulate-count" type="range" min="1" max="100" value="10">
-      </label>
+      </div>
       <button type="button" class="bayes-secondary" id="simulate">Simulate 10 tosses</button>
       <div class="bayes-utility">
         <button type="button" class="bayes-action" id="play-growth">Play sample growth to 500</button>
@@ -94,14 +94,14 @@
     <section class="bayes-custom" aria-labelledby="custom-title">
       <div class="bayes-controls">
         <h3 id="custom-title">What’s your prior</h3>
-        <label class="bayes-range">
-          <span><span>Alpha <span data-tex="(\alpha)">(α)</span></span> <output id="custom-alpha-value" for="custom-alpha">2</output></span>
+        <div class="bayes-range">
+          <span><label for="custom-alpha">Alpha <span data-tex="(\alpha)">(α)</span></label> <output id="custom-alpha-value" for="custom-alpha">2</output></span>
           <input id="custom-alpha" type="range" min="0.5" max="30" step="0.5" value="2">
-        </label>
-        <label class="bayes-range">
-          <span><span>Beta <span data-tex="(\beta)">(β)</span></span> <output id="custom-beta-value" for="custom-beta">2</output></span>
+        </div>
+        <div class="bayes-range">
+          <span><label for="custom-beta">Beta <span data-tex="(\beta)">(β)</span></label> <output id="custom-beta-value" for="custom-beta">2</output></span>
           <input id="custom-beta" type="range" min="0.5" max="30" step="0.5" value="2">
-        </label>
+        </div>
       </div>
       <figure class="bayes-figure bayes-views">
         <h3>Your prior</h3>
@@ -128,14 +128,14 @@
     <div class="bayes-advanced-body">
       <p>Compare the three posteriors for the same counts. Set heads or tails to zero to see when a posterior is improper.</p>
       <div class="bayes-count-controls">
-        <label class="bayes-range">
-          <span>Heads <output id="objective-heads-value" for="objective-heads">5</output></span>
+        <div class="bayes-range">
+          <span><label for="objective-heads">Heads</label> <output id="objective-heads-value" for="objective-heads">5</output></span>
           <input id="objective-heads" type="range" min="0" max="20" value="5">
-        </label>
-        <label class="bayes-range">
-          <span>Tails <output id="objective-tails-value" for="objective-tails">2</output></span>
+        </div>
+        <div class="bayes-range">
+          <span><label for="objective-tails">Tails</label> <output id="objective-tails-value" for="objective-tails">2</output></span>
           <input id="objective-tails" type="range" min="0" max="20" value="2">
-        </label>
+        </div>
       </div>
       <p class="bayes-feedback">Total tosses <output id="objective-count" for="objective-heads objective-tails"><span data-tex="n=7">n = 7</span></output></p>
       <table class="bayes-table">
@@ -174,10 +174,10 @@
     <div class="bayes-advanced-body">
       <p>A uniform prior on the success probability <span data-tex="\theta">θ</span> looks completely flat.<br>But when we reparameterize it to the log-odds scale <span data-tex="\gamma=\log[\theta/(1-\theta)]">γ = log[θ / (1 − θ)]</span>, the same prior becomes a logistic density that peaks at <span data-tex="\theta=0.5">θ = 0.5</span>.</p>
       <p>Drag the cutoff to see that the shaded probability is identical on both scales — only the visual shape changes.</p>
-      <label class="bayes-range bayes-short-range">
-        <span><span>Cutoff on <span data-tex="\theta">θ</span></span> <output id="cutoff-value" for="cutoff"></output></span>
+      <div class="bayes-range bayes-short-range">
+        <span><label for="cutoff">Cutoff on <span data-tex="\theta">θ</span></label> <output id="cutoff-value" for="cutoff"></output></span>
         <input id="cutoff" type="range" min="0.05" max="0.95" step="0.01" value="0.75">
-      </label>
+      </div>
       <p id="coordinate-summary" class="bayes-feedback" role="status"></p>
       <div class="bayes-pair">
         <figure class="bayes-figure">
@@ -219,10 +219,10 @@
 
       <div class="power-prior-controls">
         <div>
-          <label class="bayes-range">
-            <span><span>Historical discount <span data-tex="a">a</span></span> <output id="power-prior-discount-value" for="power-prior-discount">0.50</output></span>
+          <div class="bayes-range">
+            <span><label for="power-prior-discount">Historical discount <span data-tex="a">a</span></label> <output id="power-prior-discount-value" for="power-prior-discount">0.50</output></span>
             <input id="power-prior-discount" type="range" min="0" max="1" step="0.05" value="0.5" aria-describedby="power-prior-endpoints">
-          </label>
+          </div>
           <p class="power-prior-endpoints" id="power-prior-endpoints"><span>0 · No borrowing</span> <span>1 · Full borrowing</span></p>
         </div>
         <p class="power-prior-borrowed">
@@ -265,6 +265,6 @@
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
 <script src="assets/vendor/plot-0.6.19.min.js" defer></script>
-<script src="assets/ch01.mjs?v=608a0d229a30" type="module"></script>
-<script src="assets/power-prior-lab.mjs?v=0eedbbe73b25" type="module"></script>
+<script src="assets/ch01.mjs?v=cac5f4cf0ba4" type="module"></script>
+<script src="assets/power-prior-lab.mjs?v=cac5f4cf0ba4" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

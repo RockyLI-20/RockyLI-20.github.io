@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 3. Bayesian Modeling for Mixed Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=30764af3a12b"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 3. Bayesian Modeling for Mixed Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=cac5f4cf0ba4"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 3</p>
   <h1>Bayesian Modeling for Mixed Data</h1>
@@ -12,10 +12,10 @@
     <span data-tex="Y\mid X=x\sim\operatorname{Poisson}(\mu(x))">Y | X = x ∼ Poisson(μ(x))</span>,
     with <span data-tex="\log\mu(x)=-0.9+\beta x">log μ(x) = −0.9 + βx</span>.
   </p>
-  <label class="bayes-range bayes-short-range">
-    <span><span>True slope <span data-tex="\beta">β</span></span> <output id="glm-slope-value" for="glm-slope">0.50</output></span>
+  <div class="bayes-range bayes-short-range">
+    <span><label for="glm-slope">True slope <span data-tex="\beta">β</span></label> <output id="glm-slope-value" for="glm-slope">0.50</output></span>
     <input id="glm-slope" type="range" min="0" max="0.55" step="0.01" value="0.50">
-  </label>
+  </div>
   <ul class="bayes-legend" aria-label="Chart key">
     <li class="glm-key-observed">Observed test counts (larger dots indicate repeats)</li>
     <li>Fitted mean</li>
@@ -64,21 +64,21 @@
     </fieldset>
     <div class="sampler-parameters">
       <div id="sampler-proposal-control">
-        <label class="bayes-range">
-          <span>MH proposal SD <output id="sampler-proposal-value" for="sampler-proposal">3</output></span>
+        <div class="bayes-range">
+          <span><label for="sampler-proposal">MH proposal SD</label> <output id="sampler-proposal-value" for="sampler-proposal">3</output></span>
           <input id="sampler-proposal" type="range" min="0.05" max="10" step="0.05" value="3" aria-describedby="sampler-proposal-hint">
-        </label>
+        </div>
         <p class="bayes-reference" id="sampler-proposal-hint">Try 0.5 / 3 / 10 to compare small, moderate, and large proposal SDs.</p>
       </div>
-      <label class="bayes-range">
-        <span><span>Standard deviation <span data-tex="\sigma_1">σ₁</span></span> <output id="sampler-sigma-value" for="sampler-sigma">3.0</output></span>
+      <div class="bayes-range">
+        <span><label for="sampler-sigma">Standard deviation <span data-tex="\sigma_1">σ₁</span></label> <output id="sampler-sigma-value" for="sampler-sigma">3.0</output></span>
         <input id="sampler-sigma" type="range" min="1" max="5" step="0.1" value="3">
-      </label>
+      </div>
       <div>
-        <label class="bayes-range">
-          <span><span>Curvature <span data-tex="b">b</span></span> <output id="sampler-bend-value" for="sampler-bend">0.20</output></span>
+        <div class="bayes-range">
+          <span><label for="sampler-bend">Curvature <span data-tex="b">b</span></label> <output id="sampler-bend-value" for="sampler-bend">0.20</output></span>
           <input id="sampler-bend" type="range" min="0" max="0.3" step="0.01" value="0.2" aria-describedby="sampler-bend-hint">
-        </label>
+        </div>
         <p class="bayes-reference" id="sampler-bend-hint">(Try <span data-tex="b=0">b = 0</span> to recover the <span class="sampler-regular-name">regular distribution.)</span></p>
       </div>
     </div>
@@ -159,14 +159,14 @@
     </div>
 
     <div class="bayes-count-controls">
-      <label class="bayes-range">
-        <span><span>True between-group SD <span data-tex="\tau">τ</span></span> <output id="glmm-tau-value" for="glmm-tau">1.00</output></span>
+      <div class="bayes-range">
+        <span><label for="glmm-tau">True between-group SD <span data-tex="\tau">τ</span></label> <output id="glmm-tau-value" for="glmm-tau">1.00</output></span>
         <input id="glmm-tau" type="range" min="0" max="2" step="0.05" value="1.0">
-      </label>
-      <label class="bayes-range">
-        <span><span>True slope <span data-tex="\beta_1">β₁</span></span> <output id="glmm-slope-value" for="glmm-slope">1.00</output></span>
+      </div>
+      <div class="bayes-range">
+        <span><label for="glmm-slope">True slope <span data-tex="\beta_1">β₁</span></label> <output id="glmm-slope-value" for="glmm-slope">1.00</output></span>
         <input id="glmm-slope" type="range" min="0" max="2" step="0.05" value="1.0">
-      </label>
+      </div>
     </div>
     <div class="bayes-utility count-model-actions">
       <button type="button" class="bayes-action" id="glmm-resimulate">Resimulate data</button>
@@ -205,7 +205,7 @@
 
   <h2 class="bayes-advanced-title">Explore further</h2>
   <details class="bayes-advanced" id="overdispersion">
-    <summary>Explore overdispersion</summary>
+    <summary>Explore Overdispersion</summary>
     <div class="bayes-advanced-body">
       <p>Compare how Poisson and negative binomial regression predict counts with the same log link.</p>
       <div class="bayes-model">
@@ -219,16 +219,16 @@
       </div>
       <div class="bayes-count-controls dispersion-controls">
         <div>
-          <label class="bayes-range">
-            <span><span>True dispersion parameter <span data-tex="\phi">φ</span></span> <output id="dispersion-phi-value" for="dispersion-phi">2.50</output></span>
+          <div class="bayes-range">
+            <span><label for="dispersion-phi">True dispersion parameter <span data-tex="\phi">φ</span></label> <output id="dispersion-phi-value" for="dispersion-phi">2.50</output></span>
             <input id="dispersion-phi" type="range" min="0.5" max="5" step="0.05" value="2.5" aria-describedby="dispersion-phi-hint">
-          </label>
+          </div>
           <p class="bayes-reference" id="dispersion-phi-hint">Smaller <span data-tex="\phi">φ</span> gives stronger overdispersion.</p>
         </div>
-        <label class="bayes-range">
-          <span><span>True slope <span data-tex="\beta_1">β₁</span></span> <output id="dispersion-slope-value" for="dispersion-slope">0.50</output></span>
+        <div class="bayes-range">
+          <span><label for="dispersion-slope">True slope <span data-tex="\beta_1">β₁</span></label> <output id="dispersion-slope-value" for="dispersion-slope">0.50</output></span>
           <input id="dispersion-slope" type="range" min="0" max="2" step="0.05" value="0.5">
-        </label>
+        </div>
       </div>
       <div class="bayes-utility count-model-actions">
         <button type="button" class="bayes-action" id="dispersion-resimulate">Resimulate data</button>
@@ -282,14 +282,14 @@
         <p><strong>Fitting</strong> Both models use Gaussian shrinkage (SD 5). The cumulative fit also penalizes near-coincident cutpoints.</p>
       </div>
       <div class="bayes-count-controls">
-        <label class="bayes-range">
-          <span><span>True dose effect <span data-tex="\beta">β</span></span> <output id="ordinal-slope-value" for="ordinal-slope">1.00</output></span>
+        <div class="bayes-range">
+          <span><label for="ordinal-slope">True dose effect <span data-tex="\beta">β</span></label> <output id="ordinal-slope-value" for="ordinal-slope">1.00</output></span>
           <input id="ordinal-slope" type="range" min="0" max="2.5" step="0.05" value="1" aria-describedby="ordinal-dose-hint">
-        </label>
-        <label class="bayes-range">
-          <span><span>Training sample size <span data-tex="n">n</span></span> <output id="ordinal-size-value" for="ordinal-size">150</output></span>
+        </div>
+        <div class="bayes-range">
+          <span><label for="ordinal-size">Training sample size <span data-tex="n">n</span></label> <output id="ordinal-size-value" for="ordinal-size">150</output></span>
           <input id="ordinal-size" type="range" min="30" max="300" step="1" value="150">
-        </label>
+        </div>
       </div>
       <p class="bayes-reference" id="ordinal-dose-hint">With a positive dose effect, the simulation makes severe pain more likely at higher doses.</p>
       <div class="bayes-utility count-model-actions">
@@ -347,91 +347,91 @@
       </details>
     </div>
   </details>
-  <details class="bayes-advanced" id="zigzag">
-    <summary>Beyond MH Algorithm and Gibbs Sampler: More efficient sampling method (Recommended)</summary>
+  <details class="bayes-advanced" id="gaussian-process">
+    <summary>Explore Gaussian Process Regression (Optional)</summary>
     <div class="bayes-advanced-body">
-      <div class="zigzag-controls">
-        <section class="zigzag-budget" aria-labelledby="zigzag-budget-title">
-          <div class="zigzag-heading">
-            <h3 id="zigzag-budget-title">Sampling budget</h3>
-            <output id="zigzag-budget" aria-live="off">0 / 800</output>
-          </div>
-          <progress id="zigzag-budget-progress" max="800" value="0" aria-label="Sampling budget used per sampler"></progress>
-          <div class="zigzag-heading">
-            <small>Updates per sampler · MH proposals / Zig-Zag search windows</small>
-            <button type="button" class="bayes-action" id="zigzag-live">Run live</button>
-          </div>
-        </section>
-        <div>
-          <label class="bayes-range">
-            <span><span>MH proposal SD <span data-tex="\rho">ρ</span></span> <output id="zigzag-rho-value" for="zigzag-rho">1.50</output></span>
-            <input id="zigzag-rho" type="range" min="0.05" max="10" step="0.05" value="1.5" aria-describedby="zigzag-rho-hint">
-          </label>
-          <p class="bayes-reference" id="zigzag-rho-hint">Try 0.5, 3, or 10, then click Run live.</p>
-        </div>
-      </div>
+      <section class="bayes-model">
+        <h3>What is Gaussian Process Regression?</h3>
+        <p>A GLM lets us change the response distribution. A GLMM lets us add group-level random effects. What if we also want to learn the shape of the regression function from the data? A Gaussian process puts a prior directly on that function. The mean function centers the prior, and the kernel describes how strongly function values at different inputs vary together.</p>
+      </section>
+      <section class="bayes-model">
+        <h3>Model specification</h3>
+        <p><strong>Data generation.</strong> <span data-tex="f(x)=\sin(x)+0.3x^2">f(x) = sin(x) + 0.3x²</span>, with <span data-tex="x_i\sim\mathrm{Uniform}(-4,4)">xᵢ ∼ Uniform(−4, 4)</span>.</p>
+        <p><span data-tex="y_i=f(x_i)+\varepsilon_i,\quad \varepsilon_i\overset{\mathrm{iid}}{\sim}\mathcal N(0,\sigma_n^2),\quad \sigma_n=1.0.">yᵢ = f(xᵢ) + εᵢ, with independent Normal errors of SD 1.0.</span> Training Sample Size = 100, Testing Sample Size = 50.</p>
+        <p><strong>Bayesian OLS.</strong> <span data-tex="f(x)=\beta_0+\beta_1x">f(x) = β₀ + β₁x</span> with independent conjugate priors <span data-tex="\beta_0\sim\mathcal N(0,3^2)">β₀ ∼ N(0, 3²)</span> and <span data-tex="\beta_1\sim\mathcal N(0,1)">β₁ ∼ N(0, 1)</span>.</p>
+        <p><strong>GPR.</strong> <span data-tex="f\sim\mathcal{GP}(m,k),\quad m(x)=0">f ∼ GP(m, k), m(x) = 0</span>. Fixed RBF kernel <span data-tex="k(x,x')=\sigma_f^2\exp\!\left(-\frac{(x-x')^2}{2\ell^2}\right),\quad \sigma_f=3,\quad \ell=1.1.">k(x, x′) = σf² exp(−(x − x′)²/(2ℓ²)), with σf = 3 and ℓ = 1.1.</span></p>
+      </section>
 
-      <ul class="bayes-legend" aria-label="Chart key">
-        <li class="sampler-key-target">Banana contours / true marginal</li>
-        <li class="zigzag-key-zz">Zig-Zag</li>
-        <li class="zigzag-key-mh">MH</li>
-        <li class="zigzag-key-reject">Rejected MH step</li>
-      </ul>
-      <div class="bayes-pair zigzag-charts">
-        <figure class="bayes-figure sampler-panel">
-          <h3>Draws on the same target</h3>
-          <div id="zigzag-path"></div>
-          <figcaption>Dots accumulate as the samplers explore. Gray dashes mark where MH stayed after a rejection.</figcaption>
-        </figure>
-        <figure class="bayes-figure sampler-panel">
-          <h3>Draws along <span data-tex="x_1">x₁</span></h3>
-          <div id="zigzag-histogram"></div>
-          <figcaption>
-            <div class="zigzag-histogram-error">
-              <strong>Binned distribution error</strong>
-              <span class="zigzag-error-mh">MH <output id="zigzag-mh-error" aria-label="MH binned distribution error" aria-live="off">—</output></span>
-              <span class="zigzag-error-zz">Zig-Zag <output id="zigzag-zz-error" aria-label="Zig-Zag binned distribution error" aria-live="off">—</output></span>
-            </div>
-            Percentage of probability mass that would need to move between bins to match the true marginal. Lower is closer.
-          </figcaption>
-        </figure>
-      </div>
-      <section class="sampler-panel zigzag-efficiency" aria-labelledby="zigzag-efficiency-title">
-        <h3 id="zigzag-efficiency-title">Sampling efficiency</h3>
-        <div class="bayes-pair zigzag-metrics">
-          <div>
-            <strong>MH</strong> <output id="zigzag-mh-rejected" aria-live="off">0 rejected</output>
-            <progress id="zigzag-mh-bar" class="zigzag-mh-bar" aria-label="Fraction of MH proposals rejected" max="1" value="0"></progress>
-            <output id="zigzag-mh-ess" aria-live="off">— effective draws / 1,000 updates</output>
-            <meter id="zigzag-mh-rate" aria-label="MH effective draws per 1,000 updates" max="200" value="0"></meter>
+      <section class="gpr-section" aria-labelledby="gpr-density-title">
+        <h3 id="gpr-density-title">Predictive density at a chosen input</h3>
+        <p class="bayes-reference">The slider sets the predictor value <span data-tex="x_\star">x★</span> for one new outcome. After training, try <span data-tex="x_\star=1.5">x★ = 1.5</span>, where both densities are close to the truth, then <span data-tex="x_\star=-3.5">x★ = −3.5</span>, where GPR is much closer.</p>
+        <div class="gpr-controls">
+          <div class="bayes-range">
+            <span><label for="gpr-input">Test input <span data-tex="x_\star">x★</span></label> <output id="gpr-input-value" for="gpr-input" aria-live="off">3.0</output></span>
+            <input id="gpr-input" type="range" min="-4" max="4" step="0.1" value="3">
           </div>
-          <div>
-            <strong>Zig-Zag</strong> <output id="zigzag-zz-rejected" aria-live="off">0 rejected</output>
-            <progress aria-label="Fraction of Zig-Zag updates with no movement" max="1" value="0"></progress>
-            <output id="zigzag-zz-ess" aria-live="off">— effective draws / 1,000 updates</output>
-            <meter id="zigzag-zz-rate" aria-label="Zig-Zag effective draws per 1,000 updates" max="200" value="0"></meter>
+          <div class="bayes-utility">
+            <button class="bayes-action" type="button" id="gpr-live">Run live</button>
+            <button class="bayes-quiet" type="button" id="gpr-reset">Reset</button>
+            <span class="gpr-readout">Training points <output id="gpr-count" aria-live="off">0 / 100</output></span>
           </div>
         </div>
-        <p class="bayes-feedback" id="zigzag-conclusion" aria-live="off">Compare effective draws at the same update count.</p>
+        <ul class="bayes-legend" aria-label="Density chart key">
+          <li class="gpr-key-truth">True conditional density</li>
+          <li class="bayes-key-prior">Prior</li>
+          <li class="bayes-key-posterior">Posterior predictive</li>
+        </ul>
+        <div class="bayes-pair">
+          <figure class="bayes-figure sampler-panel">
+            <h4>Bayesian OLS</h4>
+            <div id="gpr-ols-density"></div>
+            <figcaption>Hellinger distance to the true density <output id="gpr-ols-distance" aria-live="off">—</output></figcaption>
+          </figure>
+          <figure class="bayes-figure sampler-panel">
+            <h4>Gaussian Process Regression</h4>
+            <div id="gpr-gp-density"></div>
+            <figcaption>Hellinger distance to the true density <output id="gpr-gp-distance" aria-live="off">—</output></figcaption>
+          </figure>
+        </div>
       </section>
-      <section class="zigzag-how" aria-labelledby="zigzag-how-title">
-        <h3 id="zigzag-how-title">How it works</h3>
-        <p>Zig-Zag keeps moving even when it skips a proposed turn. Its turning rates make it spend the right fraction of time in each region in the long run. Simulating those turns requires gradients of the log density and bounds on the turning rates.</p>
-        <p class="bayes-reference"><strong>2-Dimensional limitation</strong> This demo illustrates the mechanism, and efficiency gains can grow in higher dimensions depending on the target and gradient cost. <a href="https://doi.org/10.1214/21-AAP1762">High-dimensional scaling study</a></p>
+
+      <section class="gpr-section" aria-labelledby="gpr-test-title">
+        <h3 id="gpr-test-title">Performance of prediction</h3>
+        <p class="bayes-reference">The slider moves the 50 test inputs to within one unit of <span data-tex="x_\star">x★</span>. Both models use the same test outcomes and all 100 training observations.</p>
+        <div id="gpr-test-results">
+          <ul class="bayes-legend" aria-label="Test chart key">
+            <li class="gpr-key-observed">Test outcome</li>
+            <li class="gpr-key-truth">True mean</li>
+            <li class="bayes-key-posterior">Predictive mean</li>
+            <li class="gpr-key-interval">95% predictive interval</li>
+          </ul>
+          <div class="bayes-pair">
+            <figure class="bayes-figure sampler-panel">
+              <h4>Bayesian OLS</h4>
+              <div id="gpr-ols-test"></div>
+              <figcaption id="gpr-ols-score"></figcaption>
+            </figure>
+            <figure class="bayes-figure sampler-panel">
+              <h4>Gaussian Process Regression</h4>
+              <div id="gpr-gp-test"></div>
+              <figcaption id="gpr-gp-score"></figcaption>
+            </figure>
+          </div>
+          <p class="bayes-feedback" id="gpr-test-insight"></p>
+        </div>
       </section>
-      <p class="bayes-reference"><strong>Recommended reading</strong> Joris Bierkens, Paul Fearnhead, and Gareth O. Roberts (2019).
-        <a href="https://doi.org/10.1214/18-AOS1715">The Zig-Zag Process and Super-Efficient Sampling for Bayesian Analysis of Big Data</a>.
-        <em>The Annals of Statistics</em>, 47(3), 1288–1320. DOI 10.1214/18-AOS1715.</p>
+
+      <p class="bayes-reference"><strong>Recommended reading.</strong> A. O’Hagan (1978). <a href="https://doi.org/10.1111/j.2517-6161.1978.tb01643.x">Curve Fitting and Optimal Design for Prediction</a>. <em>Journal of the Royal Statistical Society: Series B (Methodological)</em>, 40(1), 1–24. DOI 10.1111/j.2517-6161.1978.tb01643.x.</p>
     </div>
   </details>
   <nav class="bayes-chapter-nav" aria-label="Chapter navigation"><a class="button toolbox-card-link" href="ch02.html" rel="prev"><span aria-hidden="true">←</span> Previous chapter</a><a class="button toolbox-card-link" href="ch04.html" rel="next">Next chapter <span aria-hidden="true">→</span></a><a class="button toolbox-card-link bayes-back-to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></nav>
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
 <script src="assets/vendor/plot-0.6.19.min.js" defer></script>
-<script src="assets/ch03.mjs?v=608a0d229a30" type="module"></script>
-<script src="assets/gibbs-lab.mjs?v=b831e4512097" type="module"></script>
-<script src="assets/glmm-lab.mjs?v=76ca70c27606" type="module"></script>
-<script src="assets/dispersion-lab.mjs?v=608a0d229a30" type="module"></script>
-<script src="assets/ordinal-lab.mjs?v=39b67a53519c" type="module"></script>
-<script src="assets/zigzag-lab.mjs?v=30764af3a12b" type="module"></script>
+<script src="assets/ch03.mjs?v=cac5f4cf0ba4" type="module"></script>
+<script src="assets/gibbs-lab.mjs?v=cac5f4cf0ba4" type="module"></script>
+<script src="assets/glmm-lab.mjs?v=cac5f4cf0ba4" type="module"></script>
+<script src="assets/dispersion-lab.mjs?v=cac5f4cf0ba4" type="module"></script>
+<script src="assets/ordinal-lab.mjs?v=cac5f4cf0ba4" type="module"></script>
+<script src="assets/gpr-lab.mjs?v=cac5f4cf0ba4" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

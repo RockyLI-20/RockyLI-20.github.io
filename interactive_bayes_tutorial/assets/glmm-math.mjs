@@ -1,4 +1,4 @@
-import {countLaplace} from './count-math.mjs?v=76ca70c27606';
+import {countLaplace} from './count-math.mjs?v=cac5f4cf0ba4';
 
 const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
 

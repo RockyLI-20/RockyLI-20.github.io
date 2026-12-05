@@ -1,4 +1,4 @@
-import {countRegressionFits, countLogLikelihood, countPredictionInterval} from './count-math.mjs?v=608a0d229a30';
+import {countRegressionFits, countLogLikelihood, countPredictionInterval} from './count-math.mjs?v=cac5f4cf0ba4';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);

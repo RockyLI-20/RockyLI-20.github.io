@@ -1,5 +1,5 @@
-import {axisMath, betaMath, math} from './math.mjs?v=608a0d229a30';
-import {currentResponseRate, powerPriorPosterior} from './power-prior-math.mjs?v=0eedbbe73b25';
+import {axisMath, betaMath, math} from './math.mjs?v=cac5f4cf0ba4';
+import {currentResponseRate, powerPriorPosterior} from './power-prior-math.mjs?v=cac5f4cf0ba4';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
