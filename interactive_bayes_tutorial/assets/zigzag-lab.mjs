@@ -1,14 +1,16 @@
-import {normalDensity} from './bayes-math.mjs?v=cac5f4cf0ba4';
-import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=cac5f4cf0ba4';
-import {axisMath, math} from './math.mjs?v=cac5f4cf0ba4';
-import {autocorrelation, effectiveSamples, mhMove} from './mcmc-math.mjs?v=cac5f4cf0ba4';
-import {zigZagStep} from './zigzag-math.mjs?v=cac5f4cf0ba4';
+import {normalDensity} from './bayes-math.mjs?v=3ee2bc8d6778';
+import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=3ee2bc8d6778';
+import {axisMath, math} from './math.mjs?v=3ee2bc8d6778';
+import {autocorrelation, effectiveSamples, mhMove} from './mcmc-math.mjs?v=3ee2bc8d6778';
+import {zigZagStep} from './zigzag-math.mjs?v=3ee2bc8d6778';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
 const lab = byId('zigzag');
 const rho = byId('zigzag-rho');
 const live = byId('zigzag-live');
+const step = byId('zigzag-step');
+const budgetInput = byId('zigzag-limit');
 const budgetReadout = byId('zigzag-budget');
 const budgetProgress = byId('zigzag-budget-progress');
 const pathHost = byId('zigzag-path');
@@ -30,7 +32,7 @@ const targetBins = d3.range(binCount).map(i => {
 const tailMass = (1 - d3.sum(targetBins)) / 2;
 const targetMasses = [tailMass, ...targetBins, tailMass];
 const sampleInterval = 0.25;
-const budget = budgetProgress.max;
+let budget = budgetInput.valueAsNumber;
 const contourColor = '#77877d';
 const theme = getComputedStyle(lab);
 const foreground = theme.color;
@@ -202,7 +204,8 @@ function renderHistogram() {
   });
   axisMath(svg, xLabel + ' →', {x: 4, y: height - 22, width: width - 20, align: 'right'});
   histogramHost.replaceChildren(svg);
-  budgetReadout.value = `${integer(updates)} / ${integer(budget)}`;
+  budgetReadout.value = `${integer(updates)}/${integer(budget)} updates`;
+  step.disabled = updates === budget;
   budgetProgress.value = updates;
   byId('zigzag-mh-rejected').value = `${integer(mh.rejected)} rejected`;
   byId('zigzag-mh-bar').value = updates ? mh.rejected / updates : 0;
@@ -239,7 +242,7 @@ function renderMetrics() {
 function stopLive() {
   cancelAnimationFrame(frame);
   frame = 0;
-  live.textContent = updates === budget ? 'Run again' : 'Run live';
+  live.textContent = 'Run live';
 }
 
 function tick(now) {
@@ -276,6 +279,9 @@ function show() {
 
 function reset() {
   updates = credit = 0;
+  budget = budgetInput.valueAsNumber;
+  budgetProgress.max = budget;
+  byId('zigzag-limit-value').value = integer(budget);
   stopLive();
   if (stage) {
     stage.context.clearRect(0, 0, stage.width, stage.height);
@@ -296,6 +302,13 @@ function reset() {
 }
 
 rho.addEventListener('input', reset);
+budgetInput.addEventListener('input', reset);
+step.addEventListener('click', () => {
+  stopLive();
+  advance(1);
+  show();
+  stopLive();
+});
 live.addEventListener('click', () => {
   if (frame) {
     stopLive();
@@ -304,7 +317,7 @@ live.addEventListener('click', () => {
   }
   if (updates === budget) reset();
   lastFrame = lastHistogram = lastMetrics = performance.now();
-  live.textContent = 'Pause';
+  live.textContent = 'Stop';
   frame = requestAnimationFrame(tick);
 });
 lab.addEventListener('toggle', () => {

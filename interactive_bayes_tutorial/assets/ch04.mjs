@@ -1,6 +1,6 @@
-import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=cac5f4cf0ba4';
-import {math} from './math.mjs?v=cac5f4cf0ba4';
-import {reducedMotion} from './tutorial-ui.mjs?v=cac5f4cf0ba4';
+import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=3ee2bc8d6778';
+import {math} from './math.mjs?v=3ee2bc8d6778';
+import {reducedMotion} from './tutorial-ui.mjs?v=3ee2bc8d6778';
 
 const {d3, Plot} = window;
 const element = name => document.getElementById('fed-' + name);
@@ -10,7 +10,6 @@ const roundInput = element('rounds');
 Object.assign(roundInput, {min: roundLimits.min, max: roundLimits.max, value: roundLimits.initial});
 const radios = [...document.querySelectorAll('[name="fed-mode"]')];
 const live = element('live');
-const pause = element('pause');
 const step = element('step');
 const reset = element('reset');
 const status = element('status');
@@ -55,8 +54,9 @@ let exchangeTimers = [];
 function updateButtons() {
   const busy = pending || running;
   const finished = latest()?.round === budget();
-  live.disabled = step.disabled = !ready || busy || finished;
-  pause.disabled = !running;
+  live.textContent = running ? 'Stop' : 'Run live';
+  live.disabled = !ready || (pending && !running) || finished;
+  step.disabled = !ready || busy || finished;
   reset.disabled = false;
   for (const control of [clientInput, roundInput, ...radios]) control.disabled = busy;
 }
@@ -220,7 +220,7 @@ function accuracyKey(color, dash) {
 function renderRound() {
   frame = undefined;
   const current = latest();
-  element('round').textContent = `Round ${current?.round ?? 0} / ${budget()}`;
+  element('round').textContent = `${current?.round ?? 0}/${budget()} communication rounds`;
   element('accuracy-value').innerHTML = current ? `<li class="fed-overall">${accuracyKey('var(--ink)', overallDash)}Overall ${percent(current.accuracy)}</li>
     ${current.local.map((value, index) => `<li>${accuracyKey(clientColors[index], clientDashes[index])}Client ${index + 1} ${percent(value)}</li>`).join('')}` : '';
   if (current && !exchangeTimers.length) drawModelState(current);
@@ -307,6 +307,13 @@ function requestRound() {
 }
 
 function play() {
+  if (running) {
+    clearTimeout(timer);
+    running = false;
+    status.textContent = pending ? 'Stopping after the current round…' : `Stopped at round ${latest().round}.`;
+    updateButtons();
+    return;
+  }
   running = true;
   status.textContent = 'Playing one communication round at a time…';
   requestRound();
@@ -315,12 +322,6 @@ function play() {
 live.addEventListener('click', play);
 step.addEventListener('click', requestRound);
 reset.addEventListener('click', configure);
-pause.addEventListener('click', () => {
-  clearTimeout(timer);
-  running = false;
-  status.textContent = pending ? 'Pausing after the current round…' : `Paused at round ${latest().round}.`;
-  updateButtons();
-});
 clientInput.addEventListener('input', configure);
 roundInput.addEventListener('input', configure);
 for (const radio of radios) radio.addEventListener('change', configure);

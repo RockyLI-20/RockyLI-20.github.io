@@ -1,12 +1,10 @@
-import {cumulativeProbabilities, ordinalFits} from './ordinal-math.mjs?v=cac5f4cf0ba4';
+import {cumulativeProbabilities, ordinalFits} from './ordinal-math.mjs?v=3ee2bc8d6778';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
 const lab = byId('ordinal-logit');
 const slope = byId('ordinal-slope');
-const size = byId('ordinal-size');
 const defaultSeed = 6257;
-const testSize = n => Math.floor(n / 2);
 const truth = [0.5, 3];
 const doseDomain = [-4, 4];
 const levels = ['Mild', 'Moderate', 'Severe'];
@@ -33,8 +31,7 @@ function generate(seed) {
   const random = d3.randomLcg(seed);
   const normal = d3.randomNormal.source(random)(0, 1.25);
   const sample = n => Array.from({length: n}, () => ({x: normal(), u: random()}));
-  const maxSize = Number(size.max);
-  return {training: sample(maxSize), test: sample(testSize(maxSize))};
+  return {training: sample(50), test: sample(25)};
 }
 
 function drawBars(id, title, model) {
@@ -107,9 +104,8 @@ function fit() {
     const [mild, moderate] = cumulativeProbabilities(x, params);
     return {x, y: u < mild ? 0 : u < mild + moderate ? 1 : 2};
   };
-  const n = size.valueAsNumber;
-  const training = example.training.slice(0, n).map(outcome);
-  const test = example.test.slice(0, testSize(n)).map(outcome);
+  const training = example.training.map(outcome);
+  const test = example.test.map(outcome);
   models = ordinalFits(training);
   const [ordered, unordered] = models;
   const fitted = training.map(row => ({...row, fitted: {ordered: ordered.predict(row.x), unordered: unordered.predict(row.x)}}));
@@ -134,21 +130,16 @@ function fit() {
 
 function scheduleFit() {
   byId('ordinal-slope-value').value = slope.valueAsNumber.toFixed(2);
-  byId('ordinal-size-value').value = size.value;
-  byId('ordinal-training-size').value = size.value;
-  byId('ordinal-test-size').value = testSize(size.valueAsNumber);
   frame ||= requestAnimationFrame(fit);
 }
 
 slope.addEventListener('input', scheduleFit);
-size.addEventListener('input', scheduleFit);
 byId('ordinal-resimulate').addEventListener('click', () => {
   example = generate(++seed);
   scheduleFit();
 });
 byId('ordinal-reset').addEventListener('click', () => {
   slope.value = slope.defaultValue;
-  size.value = size.defaultValue;
   seed = defaultSeed;
   example = generate(seed);
   scheduleFit();

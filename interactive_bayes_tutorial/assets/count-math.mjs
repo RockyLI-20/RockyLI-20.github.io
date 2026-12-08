@@ -1,4 +1,4 @@
-import {choleskySolver} from './inference-math.mjs?v=cac5f4cf0ba4';
+import {choleskySolver} from './inference-math.mjs?v=3ee2bc8d6778';
 
 const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
 const softplus = x => Math.max(x, 0) + Math.log1p(Math.exp(-Math.abs(x)));

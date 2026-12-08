@@ -1,9 +1,9 @@
 import {
   betaDensity, betaUpdate, countHeads, logOdds, logOddsDensity, relativeLikelihood
-} from './bayes-math.mjs?v=cac5f4cf0ba4';
-import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=cac5f4cf0ba4';
-import {axisMath, betaMath, math, tex} from './math.mjs?v=cac5f4cf0ba4';
-import {reducedMotion} from './tutorial-ui.mjs?v=cac5f4cf0ba4';
+} from './bayes-math.mjs?v=3ee2bc8d6778';
+import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=3ee2bc8d6778';
+import {axisMath, betaMath, math, tex} from './math.mjs?v=3ee2bc8d6778';
+import {reducedMotion} from './tutorial-ui.mjs?v=3ee2bc8d6778';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
@@ -16,10 +16,8 @@ const priorColor = chartColors.getPropertyValue('--prior').trim();
 const posteriorColor = chartColors.getPropertyValue('--posterior').trim();
 const evidenceColor = chartColors.getPropertyValue('--evidence').trim();
 const priors = {uniform: ['Uniform', 1, 1], jeffreys: ['Jeffreys', 0.5, 0.5], haldane: ['Haldane', 0, 0]};
-const growthLimit = 500;
-const growthSizes = [1, 2, 4, 8, 12, 18, 26, 38, 55, 80, 115, 160, 220, 300, 400, growthLimit];
+const growthLimit = () => value('growth-limit');
 const growthFrameMs = 96;
-const stepManually = reducedMotion.matches;
 const coinPlots = new Map();
 const coinGrid = grid(0, 1, 160).map(t => Math.sin(Math.PI * t / 2) ** 2);
 let tosses = [];
@@ -231,7 +229,10 @@ function renderCoin(animate = false) {
   const total = heads + tails;
   const distribution = total ? 'Posterior' : 'Prior';
   write('coin-bias-value', percent(value('coin-bias')));
-  byId('play-growth').disabled = total >= growthLimit;
+  const limit = growthLimit();
+  byId('play-growth').disabled = byId('growth-step').disabled = total >= limit;
+  write('growth-limit-value', limit);
+  write('growth-count', `${Math.min(total, limit)}/${limit} tosses`);
   for (const item of document.querySelectorAll('[data-observed-curve]')) item.hidden = !total;
   write('toss-count', countText(heads, tails) + (tosses.length > 40 ? ' · Last 40 shown' : ''));
   const recent = tosses.slice(-40).map((toss, i, history) => ({toss, step: total - history.length + i + 1}));
@@ -346,8 +347,8 @@ function animateGrowth(now) {
   if (now - lastGrowth < growthFrameMs) return;
   lastGrowth = now;
   const increment = Math.max(1, Math.ceil(tosses.length / 13));
-  simulateTosses(Math.min(growthLimit - tosses.length, increment), true);
-  if (tosses.length === growthLimit) stopGrowth();
+  simulateTosses(Math.min(growthLimit() - tosses.length, increment), true);
+  if (tosses.length === growthLimit()) stopGrowth();
 }
 
 function stopGrowth() {
@@ -355,7 +356,7 @@ function stopGrowth() {
     cancelAnimationFrame(growthFrame);
     growthFrame = 0;
   }
-  write('play-growth', stepManually ? 'Step through sample growth' : 'Play sample growth to 500');
+  write('play-growth', 'Run live');
 }
 
 function clearTosses() {
@@ -383,6 +384,7 @@ byId('reset-tosses').addEventListener('click', () => {
   random = d3.randomLcg(6206);
   byId('coin-bias').value = 0.5;
   byId('simulate-count').value = 10;
+  byId('growth-limit').value = byId('growth-limit').defaultValue;
   updateSimulateButton();
   clearTosses();
 });
@@ -409,18 +411,26 @@ byId('objective').addEventListener('toggle', renderObjective);
 byId('objective-prior').addEventListener('change', renderObjective);
 byId('coordinates').addEventListener('toggle', renderCoordinates);
 byId('cutoff').addEventListener('input', renderCoordinates);
+byId('growth-limit').addEventListener('input', () => {
+  stopGrowth();
+  renderCoin();
+});
+byId('growth-step').addEventListener('click', () => {
+  stopGrowth();
+  simulateTosses(1);
+});
 byId('play-growth').addEventListener('click', () => {
   if (growthFrame) {
     stopGrowth();
     return;
   }
-  if (stepManually) {
-    simulateTosses(growthSizes.find(next => next > tosses.length) - tosses.length);
+  if (reducedMotion.matches) {
+    simulateTosses(growthLimit() - tosses.length);
     return;
   }
   simulateTosses(1);
-  if (tosses.length < growthLimit) {
-    write('play-growth', 'Pause sample growth');
+  if (tosses.length < growthLimit()) {
+    write('play-growth', 'Stop');
     lastGrowth = performance.now();
     growthFrame = requestAnimationFrame(animateGrowth);
   }

@@ -1,7 +1,7 @@
-import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=cac5f4cf0ba4';
-import {axisMath, math} from './math.mjs?v=cac5f4cf0ba4';
-import {autocorrelation, effectiveSamples, mhMove, tracePoints} from './mcmc-math.mjs?v=cac5f4cf0ba4';
-import {reducedMotion} from './tutorial-ui.mjs?v=cac5f4cf0ba4';
+import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=3ee2bc8d6778';
+import {axisMath, math} from './math.mjs?v=3ee2bc8d6778';
+import {autocorrelation, effectiveSamples, mhMove, tracePoints} from './mcmc-math.mjs?v=3ee2bc8d6778';
+import {reducedMotion} from './tutorial-ui.mjs?v=3ee2bc8d6778';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -23,7 +23,6 @@ const proposal = byId('sampler-proposal');
 const sigma = byId('sampler-sigma');
 const bend = byId('sampler-bend');
 const live = byId('sampler-live');
-const pause = byId('sampler-pause');
 const batch = byId('sampler-batch');
 const xLabel = math('x_1');
 const yLabel = math('x_2');
@@ -218,11 +217,10 @@ function render(update = 'all') {
   }
   if (update === 'trace') return;
   const complete = round >= budget;
-  live.textContent = reducedMotion.matches ? 'Run to 2,000 rounds' : 'Run live';
-  live.disabled = Boolean(frame) || complete;
-  pause.disabled = !frame;
+  live.textContent = frame ? 'Stop' : 'Run live';
+  live.disabled = complete;
   batch.disabled = Boolean(frame) || complete;
-  byId('sampler-rounds').value = `${formatRound(round)} / ${formatRound(budget)} rounds per chain${complete ? ' · Budget reached' : ''}`;
+  byId('sampler-rounds').value = `${formatRound(round)}/${formatRound(budget)} rounds per chain${complete ? ' · Budget reached' : ''}`;
   if (update !== 'all') return;
   const [gibbs, mh] = samplers.map(sampler => {
     const {id, chains} = sampler;
@@ -281,6 +279,11 @@ function runLive(now) {
 }
 
 live.addEventListener('click', () => {
+  if (frame) {
+    stopLive();
+    render();
+    return;
+  }
   if (reducedMotion.matches) {
     advance(budget);
     render();
@@ -292,10 +295,6 @@ live.addEventListener('click', () => {
   render();
 });
 reducedMotion.addEventListener('change', () => {
-  stopLive();
-  render();
-});
-pause.addEventListener('click', () => {
   stopLive();
   render();
 });

@@ -1,4 +1,4 @@
-import {countRegressionFits, countLogLikelihood, countPredictionInterval} from './count-math.mjs?v=cac5f4cf0ba4';
+import {playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=3ee2bc8d6778';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -9,39 +9,61 @@ const evidence = styles.getPropertyValue('--evidence').trim();
 const ink = styles.getPropertyValue('--ink').trim();
 const phi = byId('dispersion-phi');
 const slope = byId('dispersion-slope');
-const trainSize = 100;
-const testSize = 100;
+const replications = byId('dispersion-replications');
+const live = byId('dispersion-live');
+const step = byId('dispersion-step');
+const comparison = byId('dispersion-comparison');
+const models = [
+  {id: 'dispersion-poisson', name: 'Poisson'},
+  {id: 'dispersion-nb', name: 'Negative binomial'}
+];
 const defaultSeed = 6254;
 const style = {background: 'transparent', fontFamily: 'inherit', fontSize: 12};
 const format = d3.format('.2~f');
+const percent = d3.format('.0%');
+const workerUrl = new URL('./dispersion-worker.mjs', import.meta.url);
+workerUrl.search = new URL(import.meta.url).search;
+const worker = new Worker(workerUrl, {type: 'module'});
 
-let seed = defaultSeed;
-let example = generate(seed);
 let charts;
-let frame = 0;
-
-function generate(seed) {
-  const random = d3.randomLcg(seed);
-  const normal = d3.randomNormal.source(random)(0, Math.sqrt(2));
-  return Array.from({length: trainSize + testSize}, () => ({x: normal(), seed: random()}));
-}
+let round = 0;
+let run;
+let painters = [];
+let revision = 0;
+let nextFit;
+let fitting = false;
 
 function draw() {
-  const {training, xDomain, yDomain, fits, bins, variance, dispersion} = charts;
-  for (const {id, label, curve} of fits) {
+  const {training, xDomain, truth, fits} = charts;
+  painters = models.map(({id, name}, i) => {
     const host = byId(id);
-    host.replaceChildren(Plot.plot({
-      ariaLabel: `${label} regression with 100 training counts and a 95% prediction interval`,
+    const chart = Plot.plot({
+      ariaLabel: `${name} fitted means, true mean and 50 reference training counts`,
       width: host.clientWidth, height: 270, marginLeft: 46, marginRight: 14, marginBottom: 40,
-      style, x: {domain: xDomain, label: 'Predictor x'}, y: {domain: yDomain, label: 'Count', grid: true, nice: true},
+      style, x: {domain: xDomain, label: 'Predictor x'}, y: {domain: [0, 25], label: 'Count', grid: true},
       marks: [
-        Plot.areaY(curve, {x: 'x', y1: 'lower', y2: 'upper', fill: '#d6e4dc', curve: 'step'}),
-        Plot.dot(training, {x: 'x', y: 'y', fill: ink, fillOpacity: 0.45, r: 3,
-          title: ({x, y}) => `x = ${format(x)}, count = ${y}`}),
-        Plot.lineY(curve, {x: 'x', y: 'mean', stroke: color, strokeWidth: 2.5})
+        Plot.lineY(truth, {x: 'x', y: 'y', stroke: evidence, strokeWidth: 2.2, clip: true}),
+        Plot.dot(training, {x: 'x', y: 'y', fill: ink, fillOpacity: 0.45, r: 3, clip: true,
+          title: ({x, y}) => `x = ${format(x)}, count = ${y}`})
       ]
-    }));
-  }
+    });
+    host.replaceChildren(chart);
+    return replicateCurves(chart, fits[i].map(fit => fit.curve), color);
+  });
+  drawVariance();
+  paintRound(round);
+}
+
+function drawVariance() {
+  const {training, dispersion} = charts;
+  const sorted = d3.sort(training, row => row.x);
+  const bins = d3.range(0, training.length, 10).map(i => {
+    const bin = sorted.slice(i, i + 10);
+    return {mean: d3.mean(bin, row => row.y), variance: d3.variance(bin, row => row.y),
+      range: `${format(bin[0].x)} to ${format(bin.at(-1).x)}`};
+  });
+  const maximumMean = Math.max(1, d3.max(bins, row => row.mean));
+  const variance = d3.range(61).map(i => ({mean: i / 60 * maximumMean}));
   const host = byId('dispersion-variance');
   host.replaceChildren(Plot.plot({
     ariaLabel: 'Five observed bin variances compared with the Poisson and negative binomial mean–variance curves',
@@ -52,87 +74,119 @@ function draw() {
       Plot.lineY(variance, {x: 'mean', y: ({mean}) => mean + mean ** 2 / dispersion,
         stroke: evidence, strokeWidth: 2, strokeDasharray: '5 4'}),
       Plot.dot(bins, {x: 'mean', y: 'variance', fill: ink, r: 4.5,
-        title: ({mean, variance, range}) => `20 counts at x = ${range} · Mean ${format(mean)} · Variance ${format(variance)}`})
+        title: ({mean, variance, range}) => `10 counts at x = ${range} · Mean ${format(mean)} · Variance ${format(variance)}`})
     ]
   }));
 }
 
-function fit() {
-  frame = 0;
-  const dispersion = phi.valueAsNumber;
-  const beta1 = slope.valueAsNumber;
-  const data = example.map(({x, seed}) => {
-    const random = d3.randomLcg(seed);
-    const mean = Math.exp(1 + beta1 * x);
-    const rate = d3.randomGamma.source(random)(dispersion, mean / dispersion)();
-    return {x, y: d3.randomPoisson.source(random)(rate)()};
+function paintRound(count) {
+  round = count;
+  const total = charts.fits[0].length;
+  for (const paint of painters) paint(count);
+  byId('dispersion-count').value = `${count}/${total} replications`;
+  step.disabled = count === total;
+  const coverage = models.map(({id}, i) => {
+    const score = byId(`${id}-score`);
+    if (!count) {
+      score.textContent = 'Mean test coverage —';
+      return null;
+    }
+    const displayed = charts.fits[i].slice(0, count);
+    const covered = percent(d3.mean(displayed, fit => fit.covered));
+    const logLikelihood = format(d3.mean(displayed, fit => fit.logLikelihood));
+    score.innerHTML = `<strong>Mean test coverage: ${covered}</strong> · Mean test log likelihood: ${logLikelihood}`
+      + (i === 1 ? ` · Mean fitted dispersion: ${format(d3.mean(displayed, fit => fit.phi))}` : '');
+    return Number.parseInt(covered, 10);
   });
-  const training = data.slice(0, trainSize);
-  const test = data.slice(trainSize);
-  const [left, right] = d3.extent(data, ({x}) => x);
-  const xGrid = d3.range(101).map(i => left + (right - left) * i / 100);
-  const coverage = [];
-  const fits = countRegressionFits(training).map((model, i) => {
-    const id = i === 0 ? 'dispersion-poisson' : 'dispersion-nb';
-    const label = i === 0 ? 'Poisson' : 'Negative binomial';
-    const curve = xGrid.map(x => {
-      const mean = model.mean(x);
-      const [lower, upper] = countPredictionInterval(mean, model.phi);
-      return {x, mean, lower, upper};
-    });
-    const covered = test.filter(({x, y}) => {
-      const [lower, upper] = countPredictionInterval(model.mean(x), model.phi);
-      return lower <= y && y <= upper;
-    }).length;
-    coverage.push(covered);
-    const logLik = countLogLikelihood(test, model);
-    byId(`${id}-score`).innerHTML = `<strong>Test coverage: ${d3.format('.0%')(covered / testSize)}</strong> · Test log likelihood: ${format(logLik)}`
-      + (i === 1 ? ` · Fitted dispersion: ${format(model.phi)}` : '');
-    return {id, label, curve};
-  });
-  const [poissonCovered, nbCovered] = coverage;
-  byId('dispersion-comparison').textContent = poissonCovered === nbCovered
-    ? 'Both intervals cover the same number of held-out counts in this simulation.'
-    : `${nbCovered > poissonCovered ? 'The negative binomial interval' : 'The Poisson interval'} covers more held-out counts in this simulation.`;
+  if (count && count === total) {
+    const [poisson, nb] = coverage;
+    comparison.textContent = poisson === nb
+      ? 'Both models have the same mean test coverage at the displayed precision.'
+      : `${nb > poisson ? 'Negative binomial' : 'Poisson'} has higher mean test coverage across ${total} replications.`;
+  } else comparison.textContent = '';
+}
 
-  const sorted = d3.sort(training, ({x}) => x);
-  const bins = d3.range(0, trainSize, 20).map(i => {
-    const bin = sorted.slice(i, i + 20);
-    return {mean: d3.mean(bin, row => row.y), variance: d3.variance(bin, row => row.y),
-      range: `${format(bin[0].x)} to ${format(bin.at(-1).x)}`};
-  });
-  const maximumMean = Math.max(1, d3.max(bins, row => row.mean));
-  const variance = d3.range(61).map(i => ({mean: i / 60 * maximumMean}));
-  const top = Math.max(d3.max(training, row => row.y), ...fits.map(({curve}) => d3.max(curve, row => row.upper)));
-  charts = {training, xDomain: [left, right], yDomain: [0, top], fits, bins, variance, dispersion};
-  if (lab.open) draw();
+function stop() {
+  run?.();
+  run = undefined;
+  live.textContent = 'Run live';
+}
+
+function requestFit() {
+  if (fitting || !nextFit) return;
+  fitting = true;
+  worker.postMessage(nextFit);
+  nextFit = undefined;
 }
 
 function scheduleFit() {
+  stop();
+  live.disabled = step.disabled = true;
+  const total = replications.valueAsNumber;
   byId('dispersion-phi-value').value = phi.valueAsNumber.toFixed(2);
   byId('dispersion-slope-value').value = slope.valueAsNumber.toFixed(2);
-  frame ||= requestAnimationFrame(fit);
+  byId('dispersion-replications-value').value = total;
+  byId('dispersion-count').value = `0/${total} replications`;
+  comparison.textContent = total ? `Fitting both models across ${total} replications…` : '';
+  nextFit = {id: ++revision, seed: defaultSeed, dispersion: phi.valueAsNumber, slope: slope.valueAsNumber, replications: total};
+  requestFit();
 }
 
-phi.addEventListener('input', scheduleFit);
-slope.addEventListener('input', scheduleFit);
-byId('dispersion-resimulate').addEventListener('click', () => {
-  example = generate(++seed);
-  scheduleFit();
+worker.onmessage = ({data}) => {
+  fitting = false;
+  if (data.id === revision) {
+    if (data.error) {
+      charts = undefined;
+      for (const {id} of models) {
+        byId(id).replaceChildren();
+        byId(`${id}-score`).replaceChildren();
+      }
+      byId('dispersion-variance').replaceChildren();
+      comparison.textContent = 'A replication could not be fitted. Try changing the settings or resetting.';
+    } else {
+      charts = data;
+      round = 0;
+      if (lab.open) draw();
+      stop();
+      live.disabled = charts.fits[0].length === 0;
+    }
+  }
+  requestFit();
+};
+worker.onerror = () => { comparison.textContent = 'The simulation could not start. Try reloading the page.'; };
+
+live.addEventListener('click', () => {
+  if (run) {
+    stop();
+    return;
+  }
+  const total = charts.fits[0].length;
+  if (round === total) {
+    round = 0;
+    draw();
+  }
+  live.textContent = 'Stop';
+  run = playRounds(total, replicationStepMs(total), paintRound, stop, round);
+});
+for (const input of [phi, slope, replications]) input.addEventListener('input', scheduleFit);
+step.addEventListener('click', () => {
+  paintRound(round + 1);
+  stop();
 });
 byId('dispersion-reset').addEventListener('click', () => {
-  phi.value = phi.defaultValue;
-  slope.value = slope.defaultValue;
-  seed = defaultSeed;
-  example = generate(seed);
+  round = 0;
+  for (const input of [phi, slope, replications]) input.value = input.defaultValue;
+  if (charts) draw();
   scheduleFit();
 });
 lab.addEventListener('toggle', () => {
-  if (!lab.open) return;
-  if (charts) draw();
-  else scheduleFit();
+  if (!lab.open) stop();
+  else if (!fitting) {
+    if (charts) draw();
+    else scheduleFit();
+  }
 });
 window.addEventListener('resize', () => {
-  if (lab.open && charts) draw();
+  if (lab.open && charts && !fitting) draw();
 });
 if (lab.open) scheduleFit();

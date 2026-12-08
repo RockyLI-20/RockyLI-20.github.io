@@ -1,7 +1,7 @@
-import {normalDensity} from './bayes-math.mjs?v=cac5f4cf0ba4';
-import {acceptanceTrend, autocorrelation, effectiveSamples, mhMove, targets, tracePoints} from './mcmc-math.mjs?v=cac5f4cf0ba4';
-import {math, tex} from './math.mjs?v=cac5f4cf0ba4';
-import {reducedMotion} from './tutorial-ui.mjs?v=cac5f4cf0ba4';
+import {normalDensity} from './bayes-math.mjs?v=3ee2bc8d6778';
+import {acceptanceTrend, autocorrelation, effectiveSamples, mhMove, targets, tracePoints} from './mcmc-math.mjs?v=3ee2bc8d6778';
+import {math, tex} from './math.mjs?v=3ee2bc8d6778';
+import {reducedMotion} from './tutorial-ui.mjs?v=3ee2bc8d6778';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
@@ -27,8 +27,9 @@ export function setupMcmcLab(draw) {
   const root = byId('mh-settings');
   const template = byId('mh-setting-template');
   const liveButton = byId('mh-live');
+  const batch = byId('mh-run');
   const liveStatus = byId('mh-live-status');
-  liveStatus.textContent = `Live limit reached at ${liveLimit.toLocaleString('en-US')} steps per chain. Reset chains to run live again.`;
+  const formatCount = d3.format(',d');
   const groups = [
     {key: 'single', label: 'Single setting', sd: 0.4},
     {key: 'a', label: 'Setting A', sd: 0.2},
@@ -43,15 +44,18 @@ export function setupMcmcLab(draw) {
   let heatmap;
   let marginals;
 
-  function pause() {
+  function stopLive() {
     cancelAnimationFrame(liveRequest);
     liveRequest = 0;
-    liveButton.textContent = reducedMotion.matches ? 'Run to 2,000 steps' : 'Run live';
+    liveButton.textContent = 'Run live';
   }
 
   function renderActive(update = 'all') {
     const groups = activeGroups();
     liveButton.disabled = groups.every(group => group.step >= liveLimit);
+    batch.disabled = liveButton.disabled;
+    byId('mh-count').value = `${formatCount(d3.min(groups, group => group.step))}/${formatCount(liveLimit)} rounds per chain`;
+    liveStatus.textContent = `Budget reached at ${formatCount(liveLimit)} rounds per chain. Select Reset to start again.`;
     liveStatus.hidden = !liveButton.disabled;
     for (const group of groups) render(group, update);
   }
@@ -76,7 +80,7 @@ export function setupMcmcLab(draw) {
   }
 
   function setTarget() {
-    pause();
+    stopLive();
     target = targets[distribution.value];
     byId('mh-target-note').textContent = target.description;
     const joint = target.domains.length === 2;
@@ -132,7 +136,7 @@ export function setupMcmcLab(draw) {
   function advanceLive(steps, update = 'all') {
     advance(steps, update, liveLimit);
     if (liveButton.disabled) {
-      pause();
+      stopLive();
       if (update !== 'all') renderActive();
     }
   }
@@ -161,7 +165,7 @@ export function setupMcmcLab(draw) {
   }
 
   function setStart(group, state) {
-    pause();
+    stopLive();
     group.starts[Number(group.parts['start-chain'].value)] = state;
     reset(group);
     renderActive();
@@ -269,7 +273,7 @@ export function setupMcmcLab(draw) {
       : 'Gray line is the target. Purple shading is the next proposal density for the selected chain. Click to set its start.';
     parts.decision.innerHTML = move
       ? `Chain ${focus + 1} · ${math(tex`(${stateText(move.current)})\to(${stateText(move.proposal)})`)} · ${move.accepted ? 'Accepted' : 'Rejected'} (${percent(move.chance)})`
-      : 'Step once to see the first proposal.';
+      : 'Run live to see the first proposals.';
     const targetWidth = joint ? Math.min(parts.target.clientWidth, 420) : parts.target.clientWidth;
     let targetHeight = 224;
     if (joint) {
@@ -379,20 +383,16 @@ export function setupMcmcLab(draw) {
   byId('mh-chain-count').addEventListener('change', setTarget);
   coordinate.addEventListener('change', () => renderActive());
   comparison.addEventListener('change', () => {
-    pause();
+    stopLive();
     refreshPanels();
   });
-  byId('mh-step').addEventListener('click', () => {
-    pause();
-    advance(1);
-  });
-  byId('mh-run').addEventListener('click', () => {
-    pause();
-    advance(200);
+  batch.addEventListener('click', () => {
+    stopLive();
+    advanceLive(200);
   });
   liveButton.addEventListener('click', () => {
     if (liveRequest) {
-      pause();
+      stopLive();
       renderActive();
       return;
     }
@@ -400,18 +400,18 @@ export function setupMcmcLab(draw) {
       advanceLive(liveLimit);
       return;
     }
-    liveButton.textContent = 'Pause';
+    liveButton.textContent = 'Stop';
     advanceLive(1);
     if (liveButton.disabled) return;
     lastStep = lastTarget = lastDiagnostic = performance.now();
     liveRequest = requestAnimationFrame(runLive);
   });
   reducedMotion.addEventListener('change', () => {
-    pause();
+    stopLive();
     renderActive();
   });
   byId('mh-reset').addEventListener('click', () => {
-    pause();
+    stopLive();
     for (const group of activeGroups()) reset(group);
     renderActive();
   });

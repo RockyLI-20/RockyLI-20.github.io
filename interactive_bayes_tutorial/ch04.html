@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 4. Bayesian Modeling for Heterogeneous Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=cac5f4cf0ba4"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 4. Bayesian Modeling for Heterogeneous Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=3ee2bc8d6778"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 4</p>
   <h1>Bayesian Modeling for Heterogeneous Data</h1>
@@ -8,20 +8,21 @@
     <summary>Explore Federated Learning <span class="fed-recommended">(Recommended)</span></summary>
     <div class="bayes-advanced-body">
       <noscript><p>Enable JavaScript to run the experiment.</p></noscript>
-      <div class="fed-intro">
-        <h4>What is Federated Learning?</h4>
+      <section class="bayes-model">
+        <h3>What is Federated Learning?</h3>
         <p>Federated learning is an efficient method to solve data heterogeneity problem. It trains a shared model with data stored in several clients. Each client trains on its own data and sends its fitted parameters to the server. The server aggregates those parameters and sends the new global model back.</p>
-      </div>
+      </section>
 
       <div class="fed-data">
         <div>
           <h4>Dataset: MNIST digits 0-4</h4>
-          <p><strong>Training set:</strong> 1,000 samples per digit, 5,000 total.<br>
-            <strong>Testing set:</strong> 250 samples per digit, 1,250 total.</p>
+          <p class="fed-sample-sizes">
+            <span><strong>Training set:</strong> 1,000 samples per digit, 5,000 total.</span>
+            <span><strong>Testing set:</strong> 250 samples per digit, 1,250 total.</span>
+          </p>
           <p class="bayes-reference">Clients train a softmax classifier on 14 × 14 pixel averages. The examples show the original 28 × 28 images.</p>
         </div>
         <div class="fed-examples" aria-label="MNIST training examples">
-          <strong>Sample images</strong>
           <figure><canvas width="28" height="28" role="img" aria-label="Handwritten zero"></canvas><figcaption>Digit 0</figcaption></figure>
           <figure><canvas width="28" height="28" role="img" aria-label="Handwritten two"></canvas><figcaption>Digit 2</figcaption></figure>
           <figure><canvas width="28" height="28" role="img" aria-label="Handwritten four"></canvas><figcaption>Digit 4</figcaption></figure>
@@ -39,17 +40,16 @@
           <label><input type="radio" name="fed-mode" value="mild"> Mild heterogeneity</label>
           <label><input type="radio" name="fed-mode" value="strong" checked> Strong heterogeneity</label>
         </fieldset>
+      </div>
+      <div class="bayes-utility replication-actions fed-actions">
         <div class="bayes-range">
           <span><label for="fed-rounds">Communication rounds</label> <output id="fed-rounds-value" for="fed-rounds">50</output></span>
           <input id="fed-rounds" type="range">
         </div>
-      </div>
-      <div class="bayes-utility fed-actions">
         <button type="button" class="bayes-action" id="fed-live" disabled>Run live</button>
-        <button type="button" class="bayes-secondary" id="fed-pause" disabled>Pause</button>
-        <button type="button" class="bayes-secondary" id="fed-step" disabled>Step one round</button>
+        <button type="button" class="bayes-secondary" id="fed-step" disabled>Step once</button>
+        <output id="fed-round" aria-live="off">0/50 communication rounds</output>
         <button type="button" class="bayes-quiet" id="fed-reset" disabled>Reset</button>
-        <output id="fed-round" aria-live="off">Round 0 / 50</output>
       </div>
       <p class="bayes-reference fed-control-help">Run live leaves time to inspect each round. Changing a setting starts a new run with the same MNIST samples.</p>
       <p id="fed-status" class="bayes-reference fed-status" role="status">Loading the MNIST subset…</p>
@@ -110,5 +110,5 @@
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
 <script src="assets/vendor/plot-0.6.19.min.js" defer></script>
-<script src="assets/ch04.mjs?v=cac5f4cf0ba4" type="module"></script>
+<script src="assets/ch04.mjs?v=3ee2bc8d6778" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

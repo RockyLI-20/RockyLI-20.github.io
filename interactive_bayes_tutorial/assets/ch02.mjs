@@ -1,11 +1,11 @@
-import {betaDensity, betaUpdate, coinExample, countHeads, normalDensity, probability, relativeLikelihood} from './bayes-math.mjs?v=cac5f4cf0ba4';
+import {betaDensity, betaUpdate, coinExample, countHeads, normalDensity, probability, relativeLikelihood} from './bayes-math.mjs?v=3ee2bc8d6778';
 import {
   betaBinomial, discretize, highestDensity, logBayesFactor,
   modelCriteria, quantile, regressionPosteriorSampler, shrinkageModes
-} from './inference-math.mjs?v=cac5f4cf0ba4';
-import {setupMcmcLab} from './mcmc-lab.mjs?v=cac5f4cf0ba4';
-import {axisMath, betaMath, math, tex} from './math.mjs?v=cac5f4cf0ba4';
-import {reducedMotion} from './tutorial-ui.mjs?v=cac5f4cf0ba4';
+} from './inference-math.mjs?v=3ee2bc8d6778';
+import {setupMcmcLab} from './mcmc-lab.mjs?v=3ee2bc8d6778';
+import {axisMath, betaMath, math, tex} from './math.mjs?v=3ee2bc8d6778';
+import {playRounds, reducedMotion, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=3ee2bc8d6778';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
@@ -78,28 +78,12 @@ function draw(id, label, {xMath, yMath, ...options}, height = 236) {
   return chart;
 }
 
-function playRounds(total, stepMs, update, finish) {
-  let frame;
-  let start;
-  let shown = 0;
-  function tick(now) {
-    start ??= now;
-    const round = reducedMotion.matches ? total : Math.min(total, 1 + Math.floor((now - start) / stepMs));
-    if (round > shown) {
-      update(round);
-      shown = round;
-    }
-    if (round < total) frame = requestAnimationFrame(tick);
-    else finish();
-  }
-  frame = requestAnimationFrame(tick);
-  return () => cancelAnimationFrame(frame);
-}
-
-const predictionRounds = 100;
+const predictionRounds = () => value('prediction-replications');
+const predictionCeiling = 0.4;
 let predictiveDraws = [];
+let predictionBatch = [];
 let predictionRun;
-let paintPredictivePoints;
+let paintPredictiveBars;
 let predictionRandom = d3.randomLcg(6207);
 
 function renderInterval() {
@@ -157,18 +141,17 @@ function setRange(from, to) {
 
 function renderPredictive() {
   const future = value('future');
+  const rounds = predictionRounds();
   const {a, b, mean} = posterior(tosses);
   for (const id of ['range-from', 'range-to']) byId(id).max = future;
   const from = value('range-from');
   const to = value('range-to');
   const exact = betaBinomial(future, a, b);
-  const mostFrequent = predictiveDraws.length
-    ? d3.max(d3.rollup(predictiveDraws, draws => draws.length, k => k).values()) / predictiveDraws.length
-    : 0;
   const selected = k => k >= from && k <= to;
   const mass = exact.slice(from, to + 1).reduce((sum, p) => sum + p, 0);
   write('future-value', future);
-  write('round-size', `(${future} ${future === 1 ? 'toss' : 'tosses'} per round)`);
+  write('prediction-replications-value', rounds);
+  write('round-tosses', `${future} ${future === 1 ? 'toss' : 'tosses'} per round`);
   write('range-from-value', from);
   write('range-to-value', to);
   writeMath('predictive-summary', math(tex`P(${from}\le\mathrm{heads}\le${to})=${percentValue(mass)}\%`) + '.');
@@ -181,32 +164,33 @@ function renderPredictive() {
   writeMath('observed-total', math(`n=${tosses.length}`));
   const chart = draw('predictive-plot', 'Exact predictive probabilities with highlighted range and simulated frequencies', {
     x: {domain: [-0.5, future + 0.5], label: 'Heads per round', tickFormat: k => Number.isInteger(k) ? k : ''},
-    y: {label: 'Probability', domain: [0, predictionRun ? 1 : Math.max(d3.max(exact), mostFrequent)]},
+    y: {label: 'Probability', domain: [0, predictionCeiling]},
     marks: [
-      Plot.rectY(bins(exact), {x1: d => d.k - 0.39, x2: d => d.k + 0.39, y: 'p', fill: d => selected(d.k) ? teal : '#aabeb3'})
+      Plot.rectY(bins(exact), {x1: d => d.k - 0.39, x2: d => d.k + 0.39, y: 'p', fill: d => selected(d.k) ? '#aabeb3' : '#dce5df', clip: true})
     ]
   });
   const scale = chart.scale('x');
   const vertical = chart.scale('y').apply;
-  const points = d3.select(chart).append('g').attr('class', 'prediction-replicates');
-  paintPredictivePoints = (animate = false) => {
+  const layer = d3.select(chart).append('g').attr('class', 'prediction-replicates');
+  paintPredictiveBars = (animate = false) => {
     const n = predictiveDraws.length;
     const frequencies = Array(future + 1).fill(0);
-    for (const heads of predictiveDraws) frequencies[heads] += 1 / n;
-    const circles = points.selectAll('circle').data(n ? bins(frequencies) : [])
-      .join(enter => enter.append('circle').attr('r', 3).attr('fill', 'white').attr('stroke', purple)
-        .attr('cy', d => vertical(d.p)))
-      .attr('cx', d => scale.apply(d.k)).interrupt();
-    (animate && !reducedMotion.matches ? circles.transition().duration(36).ease(d3.easeLinear) : circles)
-      .attr('cy', d => vertical(d.p));
-    byId('prediction-round-count').hidden = !n;
+    for (const heads of predictiveDraws) frequencies[heads] += 1 / rounds;
+    const base = vertical(0);
+    const bars = layer.selectAll('rect').data(bins(frequencies)).join(enter => enter.append('rect')
+      .attr('y', base).attr('height', 0))
+      .attr('x', d => scale.apply(d.k - 0.24)).attr('width', scale.apply(0.48) - scale.apply(0))
+      .attr('fill', teal).attr('fill-opacity', d => selected(d.k) ? 1 : 0.55).interrupt();
+    (animate && !reducedMotion.matches ? bars.transition().duration(38).ease(d3.easeLinear) : bars)
+      .attr('y', d => vertical(Math.min(predictionCeiling, d.p)))
+      .attr('height', d => base - vertical(Math.min(predictionCeiling, d.p)));
+    write('prediction-round-count', `${n}/${rounds} replications`);
     byId('predictive-simulated').hidden = !n;
     if (n) {
-      write('prediction-round-count', `${n} / ${predictionRounds} rounds`);
-      write('predictive-simulated', `Simulated ${percent(predictiveDraws.filter(selected).length / n)} after ${n} / ${predictionRounds} rounds.`);
+      write('predictive-simulated', `Simulated ${percent(predictiveDraws.filter(selected).length / n)} after ${n} / ${rounds} rounds.`);
     }
   };
-  paintPredictivePoints();
+  paintPredictiveBars();
   const width = Number(chart.getAttribute('width'));
   const height = Number(chart.getAttribute('height'));
   const brush = d3.brushX().extent([[48, 24], [width - 12, height - 42]]).on('end', ({selection}) => {
@@ -218,39 +202,42 @@ function renderPredictive() {
   d3.select(chart).append('g').attr('aria-hidden', 'true').call(brush);
 }
 
+function preparePrediction(rounds) {
+  if (predictionBatch.length && predictiveDraws.length < rounds) return;
+  const {a, b} = posterior(tosses);
+  const cumulative = d3.cumsum(betaBinomial(value('future'), a, b));
+  predictionBatch = Array.from({length: rounds}, () => d3.bisectLeft(cumulative, predictionRandom()));
+  predictiveDraws = [];
+  renderPredictive();
+}
+
+function paintPredictionRound(count) {
+  predictiveDraws = predictionBatch.slice(0, count);
+  paintPredictiveBars(true);
+}
+
 function samplePrediction() {
   if (predictionRun) {
     stopPrediction();
-    renderPredictive();
     return;
   }
-  const {a, b} = posterior(tosses);
-  const cumulative = d3.cumsum(betaBinomial(value('future'), a, b));
-  predictiveDraws = [];
-  predictionRun = playRounds(predictionRounds, 38, count => {
-    while (predictiveDraws.length < count) {
-      predictiveDraws.push(d3.bisectLeft(cumulative, predictionRandom()));
-    }
-    paintPredictivePoints(true);
-  }, () => {
-    stopPrediction();
-    renderPredictive();
-  });
-  write('draw-prediction', 'Stop simulation');
-  renderPredictive();
+  const rounds = predictionRounds();
+  preparePrediction(rounds);
+  write('draw-prediction', 'Stop');
+  predictionRun = playRounds(rounds, 38, paintPredictionRound, stopPrediction, predictiveDraws.length);
 }
 
 function stopPrediction() {
   predictionRun?.();
   predictionRun = undefined;
-  write('draw-prediction', 'Simulate 100 future rounds');
+  write('draw-prediction', `Run live ${predictionRounds()} future rounds`);
 }
 
 const checkNormal = d3.randomNormal.source(d3.randomLcg(6208))();
 const makeCheckData = size => Array.from({length: size}, () => ({x: [checkNormal(), checkNormal()], error: checkNormal()}));
-const checkTrain = makeCheckData(120);
-const checkTest = makeCheckData(60).sort((a, b) => a.x[1] - b.x[1]);
-const checkGroupSize = 10;
+const checkTrain = makeCheckData(50);
+const checkTest = makeCheckData(25).sort((a, b) => a.x[1] - b.x[1]);
+const checkGroupSize = 5;
 const checkGroups = d3.range(0, checkTest.length, checkGroupSize).map(start => ({
   start, x: d3.mean(checkTest.slice(start, start + checkGroupSize), row => row.x[1])
 }));
@@ -287,7 +274,10 @@ function renderCheck() {
 
 function renderCheckPair(trend) {
   const {observed, full, reduced} = checkResult;
-  const xDomain = trend ? d3.extent(checkGroups, d => d.x)
+  const observedPoints = trend
+    ? observed.map((y, i) => ({x: checkTest[i].x[1], y}))
+    : observed.map(x => ({x, y: 0}));
+  const xDomain = trend ? d3.extent(observedPoints, d => d.x)
     : d3.extent([observed, ...full, ...reduced].flat()).map((bound, i) => bound + (i ? 3 : -3) * checkBandwidth);
   const xs = range(...xDomain, 100);
   const series = trend
@@ -295,30 +285,39 @@ function renderCheckPair(trend) {
     : outcomes => xs.map(x => ({x, y: d3.mean(outcomes, y => checkKernel(x - y))}));
   const observedSeries = series(observed);
   const models = [
-    {id: trend ? 'check-full-trend' : 'check-full-plot', name: 'True model', replicas: full.map(series)},
-    {id: trend ? 'check-reduced-trend' : 'check-reduced-plot', name: 'Alternative model', replicas: reduced.map(series)}
+    {id: trend ? 'check-full-trend' : 'check-full-plot', name: 'True model', draws: full},
+    {id: trend ? 'check-reduced-trend' : 'check-reduced-plot', name: 'Alternative model', draws: reduced}
   ];
-  const allPoints = [observedSeries, ...models.flatMap(model => model.replicas)].flat();
-  const yDomain = trend ? d3.extent(allPoints, d => d.y) : [0, d3.max(allPoints, d => d.y)];
-  return models.map(({id, name, replicas}) => {
-    const chart = draw(id, `${name}. Observed test ${trend ? 'means by the second predictor' : 'outcome density'} and accumulated posterior predictive replicas.`, {
+  for (const model of models) model.replications = model.draws.map(series);
+  const allPoints = [observedSeries, ...models.flatMap(model => model.replications)].flat();
+  const yDomain = trend ? d3.extent([...allPoints, ...observedPoints], d => d.y) : [0, d3.max(allPoints, d => d.y)];
+  const meanX = d3.mean(checkGroups, row => row.x);
+  const spreadX = d3.sum(checkGroups, row => (row.x - meanX) ** 2);
+  const slope = points => d3.sum(points, ({x, y}) => (x - meanX) * y) / spreadX;
+  const statistic = trend ? 'Slope across group means' : 'Outcome SD';
+  const observedValue = trend ? slope(observedSeries) : d3.deviation(observed);
+  return models.map(({id, name, draws, replications}) => {
+    const chart = draw(id, `${name}. 25 observed test points, ${trend ? 'group means by the second predictor' : 'outcome density'} and accumulated posterior predictive replications.`, {
       x: {domain: xDomain, label: null},
       xMath: trend ? `Mean ${math('x_2')} in group` : `Outcome ${math('y')}`,
       y: {domain: yDomain, label: trend ? 'Mean outcome' : 'Density', nice: true, zero: false},
       marks: [
         Plot.lineY(observedSeries, {x: 'x', y: 'y', stroke: ink, strokeWidth: 2.8}),
-        trend ? Plot.dot(observedSeries, {x: 'x', y: 'y', fill: ink, r: 3}) : null
+        Plot.dot(observedPoints, {x: 'x', y: 'y', fill: ink, fillOpacity: 0.55, r: 2.8})
       ]
     }, 246);
-    const x = chart.scale('x').apply;
-    const y = chart.scale('y').apply;
-    const line = d3.line().x(d => x(d.x)).y(d => y(d.y));
-    const layer = d3.select(chart).insert('g', 'g[aria-label="line"]')
-      .attr('class', 'check-replicas').attr('aria-hidden', 'true')
-      .attr('fill', 'none').attr('stroke', teal).attr('stroke-opacity', 0.27).attr('stroke-width', 1.1);
-    let painted = 0;
+    const append = replicateCurves(chart, replications, teal);
+    const values = trend ? replications.map(slope) : draws.map(data => d3.deviation(data));
     return count => {
-      while (painted < count) layer.append('path').attr('d', line(replicas[painted++]));
+      append(count);
+      const observedText = `${statistic} · Observed ${observedValue.toFixed(2)}`;
+      if (!count) {
+        write(`${id}-score`, `${observedText} · Replication range —`);
+        return;
+      }
+      const [low, high] = d3.extent(values.slice(0, count));
+      const position = observedValue < low ? 'below' : observedValue > high ? 'above' : 'within';
+      write(`${id}-score`, `${observedText} · Replication range ${low.toFixed(2)} to ${high.toFixed(2)}. The observed value is ${position} the range.`);
     };
   });
 }
@@ -326,7 +325,7 @@ function renderCheckPair(trend) {
 function paintCheckRound(count) {
   checkShown = count;
   for (const paint of checkPainters) paint(count);
-  write('check-progress', `${count} / ${value('check-rounds')} replicas`);
+  write('check-progress', `${count}/${value('check-rounds')} replications`);
 }
 
 function stopCheck() {
@@ -490,8 +489,15 @@ for (const [id, render] of [
 ]) byId(id).addEventListener('input', render);
 
 byId('draw-prediction').addEventListener('click', samplePrediction);
+byId('prediction-step').addEventListener('click', () => {
+  stopPrediction();
+  preparePrediction(predictionRounds());
+  paintPredictionRound(predictiveDraws.length + 1);
+});
+byId('prediction-replications').addEventListener('input', updatePrediction);
 byId('future').addEventListener('input', () => {
   stopPrediction();
+  predictionBatch = [];
   predictiveDraws = [];
   renderPredictive();
 });
@@ -503,6 +509,7 @@ for (const id of ['range-from', 'range-to']) byId(id).addEventListener('input', 
 });
 function updatePrediction() {
   stopPrediction();
+  predictionBatch = [];
   predictiveDraws = [];
   renderInterval();
   renderPredictive();
@@ -514,7 +521,10 @@ for (const id of ['observed-heads', 'observed-tails']) byId(id).addEventListener
   updatePrediction();
 });
 byId('reset-inference').addEventListener('click', () => {
+  const replications = byId('prediction-replications');
+  replications.value = replications.defaultValue;
   stopPrediction();
+  predictionBatch = [];
   tosses = coinExample;
   byId('import-limit').hidden = true;
   byId('prediction-prior').value = 'uniform';
@@ -531,18 +541,28 @@ for (const id of ['check-strength', 'check-rounds']) byId(id).addEventListener('
   sampleCheck();
   renderCheck();
 });
+function prepareCheck(rounds) {
+  if (checkResult.full.length && checkShown < rounds) return;
+  checkShown = 0;
+  checkSeed += 1;
+  sampleCheck(rounds);
+  renderCheck();
+}
+
 byId('resample-check').addEventListener('click', () => {
   if (checkRun) {
     stopCheck();
     return;
   }
   const rounds = value('check-rounds');
-  checkShown = 0;
-  checkSeed += 1;
-  sampleCheck(rounds);
-  renderCheck();
+  prepareCheck(rounds);
   write('resample-check', 'Stop');
-  checkRun = playRounds(rounds, Math.max(38, 1800 / rounds), paintCheckRound, stopCheck);
+  checkRun = playRounds(rounds, replicationStepMs(rounds), paintCheckRound, stopCheck, checkShown);
+});
+byId('check-step').addEventListener('click', () => {
+  stopCheck();
+  prepareCheck(value('check-rounds'));
+  paintCheckRound(checkShown + 1);
 });
 
 function renderAll() {
