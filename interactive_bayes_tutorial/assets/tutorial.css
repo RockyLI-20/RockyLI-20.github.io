@@ -33,8 +33,9 @@
 .fed-examples { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .fed-examples figure { margin: 0; text-align: center; font-size: .9rem; }
 .fed-examples canvas { display: block; width: 3.5rem; height: 3.5rem; background: white; border: 1px solid var(--rule); image-rendering: pixelated; }
-.fed-controls { display: grid; grid-template-columns: minmax(7rem, 1fr) auto; align-items: center; gap: 1rem; }
-.fed-controls .bayes-range, .fed-controls fieldset, .fed-control-help { margin: 0; }
+.fed-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.fed-controls fieldset { min-width: 0; margin: 0; }
+.fed-control-help { margin: 0; }
 .fed-actions { gap: .5rem; align-items: center; margin: 1rem 0 .35rem; }
 .fed-actions output { font-weight: 700; color: var(--accent); }
 .fed-status { min-height: 1.3em; margin: .45rem 0 .75rem; }
@@ -111,7 +112,6 @@
 .fed-digit-4 { --digit-color: #786131; }
 #federated-learning :is(output, .fed-sample-size, .fed-legend) { font-variant-numeric: tabular-nums; }
 @media (max-width: 820px) {
-  .fed-controls { grid-template-columns: minmax(0, 1fr); }
   .fed-predictions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
 }
 @media (max-width: 1050px) {

@@ -5,7 +5,7 @@ import {reducedMotion} from './tutorial-ui.mjs?v=3ee2bc8d6778';
 const {d3, Plot} = window;
 const element = name => document.getElementById('fed-' + name);
 const lab = document.getElementById('federated-learning');
-const clientInput = element('clients');
+const clientOptions = [...document.querySelectorAll('[name="fed-clients"]')];
 const roundInput = element('rounds');
 Object.assign(roundInput, {min: roundLimits.min, max: roundLimits.max, value: roundLimits.initial});
 const radios = [...document.querySelectorAll('[name="fed-mode"]')];
@@ -19,6 +19,7 @@ const predictionCards = element('predictions');
 const networkLinks = element('links');
 const serverStage = element('server-stage');
 const percent = value => (value * 100).toFixed(1) + '%';
+const clientCount = () => Number(clientOptions.find(radio => radio.checked).value);
 const mode = () => radios.find(radio => radio.checked).value;
 const budget = () => +roundInput.value;
 const latest = () => history.at(-1);
@@ -58,11 +59,11 @@ function updateButtons() {
   live.disabled = !ready || (pending && !running) || finished;
   step.disabled = !ready || busy || finished;
   reset.disabled = false;
-  for (const control of [clientInput, roundInput, ...radios]) control.disabled = busy;
+  for (const control of [roundInput, ...clientOptions, ...radios]) control.disabled = busy;
 }
 
 function drawDistributions() {
-  const clients = partitionClients(+clientInput.value, mode());
+  const clients = partitionClients(clientCount(), mode());
   element('distribution').innerHTML = `<div class="fed-client-grid fed-label-grid" style="--fed-client-count:${clients.length}">${clients.map(({rows, counts}, index) => {
     const shares = counts.map(count => count / rows.length);
     const labels = shares.map((share, digit) => `Digit ${digit}: ${shareLabel(share)}`);
@@ -82,7 +83,7 @@ function drawDistributions() {
 }
 
 function drawNetwork() {
-  const count = +clientInput.value;
+  const count = clientCount();
   const positions = Array.from({length: count}, (_, index) => (index + 0.5) / count * 100);
   clientNodes.style.setProperty('--fed-client-count', count);
   clientNodes.innerHTML = positions.map((_, index) => `<div class="fed-client-node" style="--fed-series:${clientColors[index]}">
@@ -204,7 +205,7 @@ function drawAccuracy() {
     y: {domain: [0, 1], label: 'Test accuracy', tickFormat: '.0%', grid: true},
     marks: [
       Plot.ruleY([0.2], {stroke: 'var(--muted)', strokeDasharray: '1,4', strokeOpacity: 0.5}),
-      ...d3.range(+clientInput.value).map(client => Plot.lineY(history, {
+      ...d3.range(clientCount()).map(client => Plot.lineY(history, {
         x: 'round', y: d => d.local[client], stroke: clientColors[client], strokeWidth: 1.75, strokeDasharray: clientDashes[client]
       })),
       Plot.lineY(history, {x: 'round', y: 'accuracy', stroke: 'var(--ink)', strokeWidth: 2.5, strokeDasharray: overallDash}),
@@ -274,7 +275,6 @@ function configure() {
   ready = pending = false;
   running = false;
   history = [];
-  element('clients-value').value = clientInput.value;
   element('rounds-value').value = roundInput.value;
   status.textContent = 'Preparing the training split…';
   serverStage.textContent = 'Global model';
@@ -294,7 +294,7 @@ function configure() {
       receive({data: {type: 'error', runId, message: 'The training worker could not start.'}});
     };
   }
-  worker.postMessage({type: 'configure', runId, clientCount: +clientInput.value, mode: mode(), roundBudget: budget()});
+  worker.postMessage({type: 'configure', runId, clientCount: clientCount(), mode: mode(), roundBudget: budget()});
 }
 
 function requestRound() {
@@ -322,9 +322,8 @@ function play() {
 live.addEventListener('click', play);
 step.addEventListener('click', requestRound);
 reset.addEventListener('click', configure);
-clientInput.addEventListener('input', configure);
 roundInput.addEventListener('input', configure);
-for (const radio of radios) radio.addEventListener('change', configure);
+for (const radio of [...clientOptions, ...radios]) radio.addEventListener('change', configure);
 new ResizeObserver(() => {
   if (lab.open && accuracyChart.clientWidth !== chartWidth) queueRender();
 }).observe(accuracyChart);
