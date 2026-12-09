@@ -1,9 +1,9 @@
 import {
   betaDensity, betaUpdate, countHeads, logOdds, logOddsDensity, relativeLikelihood
-} from './bayes-math.mjs?v=80707faa0a4e';
-import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=80707faa0a4e';
-import {axisMath, betaMath, math, tex} from './math.mjs?v=80707faa0a4e';
-import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=80707faa0a4e';
+} from './bayes-math.mjs?v=f5b5d6c1eecc';
+import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=f5b5d6c1eecc';
+import {axisMath, betaMath, math, tex} from './math.mjs?v=f5b5d6c1eecc';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=f5b5d6c1eecc';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);

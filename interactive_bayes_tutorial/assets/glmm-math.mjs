@@ -1,5 +1,5 @@
-import {dot} from './core-math.mjs?v=80707faa0a4e';
-import {countLaplace} from './count-math.mjs?v=80707faa0a4e';
+import {dot} from './core-math.mjs?v=f5b5d6c1eecc';
+import {countLaplace} from './count-math.mjs?v=f5b5d6c1eecc';
 
 function design(x, group, tau, groupCount) {
   // Standardize the coefficients so their prior precision is the identity.

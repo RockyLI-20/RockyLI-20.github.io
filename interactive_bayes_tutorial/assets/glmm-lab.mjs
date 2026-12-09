@@ -1,10 +1,11 @@
-import {createPlot, observeResize, playRounds} from './tutorial-ui.mjs?v=80707faa0a4e';
+import {createPlot, observeResize, playRounds} from './tutorial-ui.mjs?v=f5b5d6c1eecc';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
 const styles = getComputedStyle(byId('glmm'));
 const trueColor = styles.getPropertyValue('--evidence').trim();
 const fittedColor = styles.getPropertyValue('--posterior').trim();
+const labColor = styles.getPropertyValue('--lab').trim();
 const tau = byId('glmm-tau');
 const replications = byId('glmm-replications');
 const comparison = byId('glmm-comparison');
@@ -27,11 +28,16 @@ const worker = new Worker(workerUrl, {type: 'module'});
 
 function draw() {
   if (!simulation) return;
-  const {steps, domain, initial} = simulation;
+  const {steps, domain, initial, fits} = simulation;
   const predictions = steps[round - 1]?.points ?? [];
   const points = round ? predictions : initial;
+  const completed = round ? fits.slice(0, round) : [];
+  const dotOpacity = completed.length ? Math.max(0.14, Math.min(0.32, 4.5 / completed.length)) : 0.25;
   for (const [model, name] of Object.entries(labels)) {
     const host = byId(`glmm-${model}-plot`);
+    const cloud = completed.flatMap((fit, idx) =>
+      initial.map((row, j) => ({label: row.label, value: fit[model][j], idx}))
+    );
     host.replaceChildren(createPlot(host, {
       ariaLabel: `${name}: true means and prediction averages and ranges after ${round} simulations for five groups`,
       width: host.clientWidth, height: 225, marginLeft: 115, marginRight: 22, marginTop: 12, marginBottom: 46,
@@ -39,11 +45,14 @@ function draw() {
       y: {domain: points.map(row => row.label), label: null},
       marks: [
         Plot.ruleY(predictions, {y: 'label', x1: row => row[model].min, x2: row => row[model].max,
-          stroke: fittedColor, strokeOpacity: 0.32, strokeWidth: 5, strokeLinecap: 'round'}),
-        Plot.dot(points, {y: 'label', x: 'truth', fill: 'var(--lab)', stroke: trueColor, r: 6,
-          title: row => `${row.label} · True mean ${format(row.truth)}`}),
-        Plot.dot(predictions, {y: 'label', x: row => row[model].mean, fill: fittedColor, r: 3.5,
-          title: row => `${row.label} · Mean prediction ${format(row[model].mean)} · Min–max ${format(row[model].min)}–${format(row[model].max)}`})
+          stroke: fittedColor, strokeOpacity: 0.28, strokeWidth: 6, strokeLinecap: 'round'}),
+        ...(cloud.length ? [
+          Plot.dot(cloud, {y: 'label', x: 'value', r: 2.6, fill: fittedColor, fillOpacity: dotOpacity})
+        ] : []),
+        Plot.dot(predictions, {y: 'label', x: row => row[model].mean, fill: fittedColor, stroke: labColor, strokeWidth: 1.4, r: 4.5,
+          title: row => `${row.label} · Mean prediction ${format(row[model].mean)} · Min–max ${format(row[model].min)}–${format(row[model].max)}`}),
+        Plot.dot(points, {y: 'label', x: 'truth', fill: labColor, stroke: trueColor, strokeWidth: 2, r: 5.5,
+          title: row => `${row.label} · True mean ${format(row.truth)}`})
       ]
     }));
   }

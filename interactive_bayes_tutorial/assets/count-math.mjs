@@ -1,5 +1,5 @@
-import {dot, logGamma, logGammaRatio, softplus, stirlingCorrection} from './core-math.mjs?v=80707faa0a4e';
-import {choleskySolver} from './inference-math.mjs?v=80707faa0a4e';
+import {dot, logGamma, logGammaRatio, softplus, stirlingCorrection} from './core-math.mjs?v=f5b5d6c1eecc';
+import {choleskySolver} from './inference-math.mjs?v=f5b5d6c1eecc';
 
 function poissonLoss(y, eta, logY) {
   const difference = eta - logY;

@@ -1,5 +1,5 @@
 import './vendor/d3-7.9.0.min.js';
-import {poissonGroupMeans} from './glmm-math.mjs?v=80707faa0a4e';
+import {poissonGroupMeans} from './glmm-math.mjs?v=f5b5d6c1eecc';
 
 const {d3} = globalThis;
 const groupCount = 5;
@@ -42,7 +42,7 @@ function compareModels(seed, between, slope, replications) {
   });
   const points = steps.at(-1)?.points ?? initial;
   const domain = [0, d3.max(points, row => Math.max(row.truth, row.glm?.max ?? 0, row.glmm?.max ?? 0)) * 1.05];
-  return {steps, domain, initial};
+  return {steps, domain, initial, fits};
 }
 
 self.onmessage = ({data: {id, seed, between, slope, replications}}) => {

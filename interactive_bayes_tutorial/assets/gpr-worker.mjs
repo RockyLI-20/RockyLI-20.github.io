@@ -1,5 +1,5 @@
 import './vendor/d3-7.9.0.min.js';
-import {fitBayesianOls, fitGaussianProcess, noiseSd, trueMean} from './gpr-math.mjs?v=80707faa0a4e';
+import {fitBayesianOls, fitGaussianProcess, noiseSd, trueMean} from './gpr-math.mjs?v=f5b5d6c1eecc';
 
 const {d3} = globalThis;
 const testSize = 25;

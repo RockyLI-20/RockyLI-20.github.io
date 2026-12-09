@@ -1,7 +1,7 @@
-import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=80707faa0a4e';
-import {math} from './math.mjs?v=80707faa0a4e';
-import {autocorrelation, effectiveSamples, mhMove, splitRhat, tracePoints} from './mcmc-math.mjs?v=80707faa0a4e';
-import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=80707faa0a4e';
+import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=f5b5d6c1eecc';
+import {math} from './math.mjs?v=f5b5d6c1eecc';
+import {autocorrelation, effectiveSamples, mhMove, splitRhat, tracePoints} from './mcmc-math.mjs?v=f5b5d6c1eecc';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=f5b5d6c1eecc';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
