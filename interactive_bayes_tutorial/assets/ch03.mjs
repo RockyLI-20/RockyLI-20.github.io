@@ -1,5 +1,5 @@
-import {axisMath, math} from './math.mjs?v=3ee2bc8d6778';
-import {playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=3ee2bc8d6778';
+import {math} from './math.mjs?v=80707faa0a4e';
+import {createPlot, observeResize, playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=80707faa0a4e';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -27,8 +27,8 @@ const denseGrid = d3.range(101).map(i => i * maxX / 100);
 const points = predict => denseGrid.map(x => ({x, y: predict(x)}));
 const xDomain = [-0.25, maxX + 0.25];
 const yDomain = [-7, 10];
-const xLabel = `Predictor ${math('x')} →`;
-const yLabel = `↑ Count ${math('y')}`;
+const xLabel = `Predictor ${math('x')}`;
+const yLabel = `Count ${math('y')}`;
 const definitions = [
   {id: 'ols', name: 'OLS', fit: fitOLS},
   {id: 'poisson', name: 'Poisson GLM', fit: fitPoisson}
@@ -71,12 +71,12 @@ function draw({id, name, fits}) {
   const host = byId(`${id}-plot`);
   const width = host.clientWidth;
   const height = 275;
-  const chart = Plot.plot({
+  const chart = createPlot(host, {
     ariaLabel: `${name} fitted means and true means versus the same observed test counts`,
     width, height, marginLeft: 40, marginRight: 15, marginTop: 24, marginBottom: 45,
-    style: {background: 'transparent', fontFamily: 'inherit', fontSize: 12},
     x: {domain: xDomain, tickFormat: x => Number.isInteger(x) ? x : '', label: null},
     y: {domain: yDomain, grid: true, label: null},
+    xMath: xLabel, yMath: yLabel,
     marks: [
       Plot.ruleY([0], {stroke: '#87928a'}),
       Plot.dot(dots, {
@@ -86,8 +86,6 @@ function draw({id, name, fits}) {
       Plot.lineY(means, {x: 'x', y: 'y', stroke: trueColor, strokeWidth: 2.2})
     ]
   });
-  axisMath(chart, xLabel, {x: 4, y: height - 22, width: width - 19, align: 'right'});
-  axisMath(chart, yLabel, {x: 4, width: width - 8});
   host.replaceChildren(chart);
   return replicateCurves(chart, fits.map(fit => fit.curve), fittedColor);
 }
@@ -180,5 +178,5 @@ replications.addEventListener('input', () => {
   stop();
   render();
 });
-window.addEventListener('resize', render);
+observeResize(byId('ols-plot'), render);
 prepare();

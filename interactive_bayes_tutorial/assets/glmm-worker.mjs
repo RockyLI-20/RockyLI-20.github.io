@@ -1,5 +1,5 @@
 import './vendor/d3-7.9.0.min.js';
-import {poissonGroupMeans} from './glmm-math.mjs?v=3ee2bc8d6778';
+import {poissonGroupMeans} from './glmm-math.mjs?v=80707faa0a4e';
 
 const {d3} = globalThis;
 const groupCount = 5;

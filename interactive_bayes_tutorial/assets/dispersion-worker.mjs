@@ -1,5 +1,5 @@
 import './vendor/d3-7.9.0.min.js';
-import {countRegressionFits, countLogLikelihood, countPredictionInterval} from './count-math.mjs?v=3ee2bc8d6778';
+import {countRegressionFits, countLogLikelihood, countPredictionInterval} from './count-math.mjs?v=80707faa0a4e';
 
 const {d3} = globalThis;
 const trainingSize = 50;
@@ -37,7 +37,7 @@ function simulate({seed, dispersion, slope, replications}) {
       fits[i].push({curve, covered, logLikelihood: countLogLikelihood(test, model), phi: model.phi});
     });
   }
-  return {training, truth, xDomain, fits, dispersion};
+  return {test, truth, xDomain, fits};
 }
 
 self.onmessage = ({data}) => {

@@ -1,5 +1,6 @@
-import {axisMath, betaMath, math} from './math.mjs?v=3ee2bc8d6778';
-import {currentResponseRate, powerPriorPosterior} from './power-prior-math.mjs?v=3ee2bc8d6778';
+import {betaMath, math} from './math.mjs?v=80707faa0a4e';
+import {currentResponseRate, powerPriorPosterior} from './power-prior-math.mjs?v=80707faa0a4e';
+import {createPlot, observeResize} from './tutorial-ui.mjs?v=80707faa0a4e';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -15,7 +16,7 @@ const baseline = powerPriorPosterior(0);
 const full = powerPriorPosterior(1);
 const peak = full.density((full.a - 1) / (full.a + full.b - 2));
 const baselineWidth = baseline.interval[1] - baseline.interval[0];
-const xLabel = 'Response probability, ' + math('\\theta') + ' →';
+const xLabel = 'Response probability, ' + math('\\theta');
 
 const curve = (density, min, max) => d3.range(161).map(i => {
   const x = min + (max - min) * i / 160;
@@ -43,11 +44,11 @@ function render() {
     ? `At ${math('a=0')}, the posterior combines the baseline prior with the current study. Its mean is ${currentGap.toFixed(1)} percentage points below the observed rate.`
     : `At ${math('a=' + weight.toFixed(2))}, the 95% HPD interval is about ${narrower.toFixed(0)}% shorter and the posterior mean is ${meanShift.toFixed(1)} percentage points lower than with no borrowing. The mean is ${currentGap.toFixed(1)} points below the current study’s observed rate.`;
 
-  const plot = Plot.plot({
+  const plot = createPlot(host, {
     width, height, marginLeft: 42, marginRight: 14, marginTop: 24, marginBottom: 39,
-    style: {background: 'transparent', fontFamily: 'inherit', fontSize: 12},
     ariaLabel: `Posterior density at a equals ${weight}, with 95% HPD ${intervalText}, the no-borrowing posterior, and the current study estimate`,
     x: {domain: [0, 1], label: null, ticks: width < 360 ? 4 : 7},
+    xMath: xLabel,
     y: {domain: [0, peak * 1.1], label: 'Density', grid: true, ticks: 4},
     marks: [
       Plot.areaY(curve(density, lo, hi), {x: 'x', y: 'y', fill: posteriorColor, fillOpacity: 0.25}),
@@ -56,7 +57,6 @@ function render() {
       Plot.lineY(baselineCurve, {x: 'x', y: 'y', stroke: baselineColor, strokeDasharray: '6 4', strokeWidth: 1.8})
     ]
   });
-  axisMath(plot, xLabel, {x: 4, y: height - 22, width: width - 20, align: 'right'});
   host.replaceChildren(plot);
 }
 
@@ -65,6 +65,10 @@ function renderIfOpen() {
 }
 
 discount.addEventListener('input', renderIfOpen);
+byId('power-prior-reset').addEventListener('click', () => {
+  discount.value = discount.defaultValue;
+  renderIfOpen();
+});
 lab.addEventListener('toggle', renderIfOpen);
-window.addEventListener('resize', renderIfOpen);
+observeResize(host, renderIfOpen);
 renderIfOpen();

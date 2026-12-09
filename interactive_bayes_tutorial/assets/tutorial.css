@@ -1,9 +1,22 @@
+.wrap {
+  width: min(1260px, calc(100% - 80px));
+}
+@media (max-width: 800px) {
+  .wrap {
+    width: min(100% - 40px, 760px);
+  }
+}
+
 .bayes-page {
   --prior: #a34739;
   --posterior: #245d5b;
   --evidence: #5e5379;
   --lab: #fffefa;
   --rule: #d8d8c8;
+  --control-bg: #f1f0e6;
+  --tint: #ebf0ea;
+  --tint-warm: #f5efdf;
+  --tint-alert: #f8eae5;
   padding-top: 2.1rem;
   padding-bottom: 5rem;
 }
@@ -13,32 +26,26 @@
 .bayes-page h2 { font-size: clamp(1.65rem, 3.6vw, 2rem); }
 .bayes-page h3 { font-size: clamp(1.07rem, 2.5vw, 1.24rem); }
 .bayes-page h4 { font-size: 1rem; }
-.bayes-intro { color: var(--muted); font-size: 1.18rem; max-width: 62ch; margin-bottom: 1.75rem; }
-.bayes-mixed :is(.bayes-intro, .bayes-explanation p, .bayes-advanced-body > p) { max-width: none; }
+.bayes-intro { color: var(--muted); font-size: 1.18rem; margin-bottom: 1.75rem; }
 .bayes-index { min-height: 53vh; }
-.bayes-chapter-link { max-width: 42rem; border-top: 1px solid var(--rule); padding-top: 1.4rem; }
+.bayes-chapter-link { border-top: 1px solid var(--rule); padding-top: 1.4rem; }
 .bayes-chapter-link h2 { margin-bottom: .35rem; }
 .bayes-chapter-link a { color: var(--accent); text-underline-offset: .18em; }
 .bayes-chapter-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: 1.25rem; }
 .bayes-chapter-nav .bayes-back-to-top { margin-inline-start: auto; border: 1px solid var(--rule); background: transparent; color: var(--accent); }
-.bayes-chapter-nav .bayes-back-to-top:hover { background: #e9eee7; }
+.bayes-chapter-nav .bayes-back-to-top:hover { background: var(--tint); }
 .fed-panel { padding: 1rem; border: 1px solid var(--rule); background: var(--lab); }
 .fed-recommended { color: var(--muted); font-weight: 500; }
-.fed-panel h4, .fed-data h4 { margin: 0 0 .4rem; }
-#federated-learning .bayes-advanced-body > p { max-width: 74ch; }
-.fed-data { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 1.5rem 0; }
-.fed-data > div:first-child { flex: 1 1 22rem; }
+.fed-panel h4, .fed-data h4, #federated-learning .bayes-card h4 { margin: 0 0 .4rem; }
+.fed-data { margin: 1.5rem 0; }
 .fed-data p { margin: .25rem 0; }
-.fed-sample-sizes { display: flex; flex-wrap: wrap; gap: 0 1rem; }
-.fed-examples { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
-.fed-examples figure { margin: 0; text-align: center; font-size: .9rem; }
-.fed-examples canvas { display: block; width: 3.5rem; height: 3.5rem; background: white; border: 1px solid var(--rule); image-rendering: pixelated; }
-.fed-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.fed-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
 .fed-controls fieldset { min-width: 0; margin: 0; }
-.fed-control-help { margin: 0; }
-.fed-actions { gap: .5rem; align-items: center; margin: 1rem 0 .35rem; }
+.fed-rounds-range { flex: 0 1 16rem; min-width: min(100%, 13rem); margin: 0; }
+.fed-control-help { margin: .55rem 0 0; }
+.fed-actions { gap: .5rem .85rem; align-items: center; margin: .85rem 0 .25rem; }
 .fed-actions output { font-weight: 700; color: var(--accent); }
-.fed-status { min-height: 1.3em; margin: .45rem 0 .75rem; }
+.fed-status { min-height: 1.3em; margin: .35rem 0 0; }
 .fed-panels { display: grid; gap: 1rem; }
 .fed-panel { min-width: 0; }
 .fed-network { margin-bottom: 1rem; }
@@ -135,15 +142,14 @@
 .inference-count-heading { display: flex; justify-content: space-between; gap: .5rem; }
 .inference-count-heading output { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 .inference-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
-.inference-next-toss { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .15rem .6rem; margin: .65rem 0 0; padding: .45rem .65rem; background: #e8f0ea; border-left: 3px solid var(--accent); color: var(--accent); font-weight: 700; }
+.inference-next-toss { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .15rem .6rem; margin: .65rem 0 0; padding: .45rem .65rem; background: var(--tint); border-left: 3px solid var(--accent); color: var(--accent); font-weight: 700; }
 .inference-next-toss output { font-size: 1.48rem; line-height: 1.2; }
 #predictive-simulated { color: var(--evidence); }
 .inference-round-size { color: var(--muted); font-size: .9rem; margin: .25rem 0 0; }
 .inference-chart .bayes-legend { margin-top: .45rem; }
 .bayes-legend .inference-key-hpd::before { height: .6em; border: 0; background: #c4d3cb; }
 .inference-endpoints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: .65rem; padding-top: .2rem; border-top: 1px solid var(--rule); }
-#model-check > p { max-width: 74ch; }
-#model-check > .check-specification { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.15rem; max-width: none; margin-bottom: .55rem; }
+#model-check > .check-specification { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.15rem; margin-bottom: .55rem; }
 .math-inline { margin-inline: .12em; vertical-align: baseline; }
 .bayes-page .katex { font-size: 1em; letter-spacing: normal; }
 .bayes-axis-math { font-size: 12px; line-height: 20px; white-space: nowrap; color: currentColor; }
@@ -161,10 +167,16 @@
 .glm-charts figcaption { border-top: 1px solid var(--rule); padding-top: .6rem; }
 .glm-charts figcaption strong { color: var(--ink); }
 .bayes-legend .glm-key-observed::before { width: .55rem; height: .55rem; margin-right: .45rem; border: 0; border-radius: 50%; background: var(--ink); }
-.bayes-legend .glm-key-true::before { border-top: 2px dashed var(--evidence); }
 #glm-comparison { margin: .7rem 0 0; }
 #glmm, #gibbs-mh { margin-top: 2.6rem; }
-.bayes-model { margin: .85rem 0 1rem; padding: .65rem .8rem; border-left: 3px solid var(--accent); background: #ebf0ea; }
+.bayes-model { margin: .85rem 0 1rem; padding: .7rem .85rem; border-left: 3px solid var(--accent); background: var(--tint); }
+.bayes-card { min-width: 0; padding: .85rem; border: 1px solid var(--rule); background: var(--lab); }
+.bayes-callout { display: flex; align-items: flex-start; gap: .55rem; margin: .85rem 0 0; padding: .65rem .8rem; border-left: 3px solid var(--accent); background: var(--tint); font-size: .94rem; }
+.bayes-callout[data-state="slow"] { border-color: #97752c; background: var(--tint-warm); }
+.bayes-callout[data-state="rejection"] { border-color: var(--prior); background: var(--tint-alert); }
+.bayes-callout > svg { flex: none; width: 1rem; margin-top: .22em; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bayes-callout p { margin: 0; }
+.bayes-callout p + p { margin-top: .45rem; }
 .bayes-model h3 { margin: 0 0 .45rem; }
 .bayes-model p { margin: .25rem 0; }
 .bayes-model .katex-display, .bayes-model .katex-display > .katex { text-align: left; }
@@ -176,28 +188,25 @@
 .bayes-legend .glmm-key-fit::before { background: var(--posterior); }
 .bayes-legend .glmm-key-range::before { border-top: 5px solid var(--posterior); opacity: .32; border-radius: 3px; }
 #glmm .bayes-figure > div { min-height: 225px; }
-.dispersion-controls .bayes-reference { margin: -.35rem 0 .45rem; }
 .dispersion-charts .bayes-figure > p { min-height: 1.75em; }
 .bayes-legend .count-key-truth::before { border-top-color: var(--evidence); }
-.dispersion-variance { margin-top: 1.25rem; max-width: 42rem; }
-.bayes-legend .ordinal-key-upper::before { border-top: 2px dashed var(--evidence); }
-.bayes-legend.ordinal-levels li::before { border-top: .65em solid var(--posterior); }
-.bayes-legend.ordinal-levels li:nth-child(2)::before { border-color: var(--evidence); }
-.bayes-legend.ordinal-levels li:nth-child(3)::before { border-color: var(--prior); }
-#ordinal-logit .bayes-model output { font-variant-numeric: tabular-nums; }
-#ordinal-curves { max-width: 48rem; margin-top: 1.25rem; }
-#ordinal-curves h3 { margin-bottom: .4rem; }
-@media (min-width: 900px) {
-  .bayes-pair.ordinal-fits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-.sampler-targets { width: fit-content; padding: .35rem .6rem; margin: 0 0 1.1rem; border: 1px solid var(--rule); border-radius: .35rem; }
-.sampler-targets legend { padding-inline: .25rem; }
-.sampler-targets label { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .35rem; }
-.sampler-targets input { margin: 0; accent-color: var(--accent); }
+.ordinal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; }
+.ordinal-view-switch { margin: 0; padding: .2rem .5rem; font-size: .88rem; background: var(--control-bg); }
+.ordinal-view-switch label { padding: .15rem .3rem; cursor: pointer; }
+.ordinal-legend { margin: 0; }
+.bayes-legend .ordinal-key-swatch::before { border-top: 2.5px solid var(--swatch); }
+.bayes-legend .ordinal-key-true::before { border-top: 2.5px solid var(--ink); }
+.bayes-legend .ordinal-key-fit::before { border-top: 1.5px solid var(--ink); opacity: .35; }
+.ordinal-charts .bayes-figure { display: flex; flex-direction: column; }
+.ordinal-charts .bayes-figure > p { min-height: 2.2em; }
+.ordinal-charts figcaption { margin-top: auto; }
+.bayes-radio-group, .sampler-targets { width: fit-content; padding: .35rem .6rem; margin: 0 0 1.1rem; border: 1px solid var(--rule); border-radius: .35rem; }
+.bayes-radio-group legend, .sampler-targets legend { padding-inline: .25rem; }
+.bayes-radio-group label, .sampler-targets label { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .35rem; }
+.bayes-radio-group input, .sampler-targets input { margin: 0; accent-color: var(--accent); }
 .sampler-parameters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem 1.6rem; max-width: 62rem; }
 .sampler-parameters .bayes-range { margin: 0; }
-.sampler-parameters .bayes-reference { margin: .2rem 0 0; }
-.sampler-regular-name { white-space: nowrap; }
+.sampler-hints { margin: .2rem 0 .75rem; }
 @media (max-width: 800px) {
   .sampler-parameters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -217,10 +226,15 @@
 .sampler-density-stage svg { position: relative; }
 .sampler-trace { border-top: 1px solid var(--rule); margin-top: .65rem; padding-top: .4rem; }
 .sampler-trace h4 { margin: 0 0 .15rem; color: var(--accent); }
-.sampler-conclusion { margin-top: .75rem; }
-#zigzag { --zigzag-color: #3e58a1; }
+.sampler-metrics-table { width: 100%; margin: .5rem 0 .35rem; }
+.sampler-rhat { margin: 0; font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sampler-rhat strong { color: var(--ink); }
+.sampler-rhat-warn { color: #97752c; font-weight: 700; }
+.sampler-conclusion { margin: 0; }
+#zigzag { --zigzag-color: var(--posterior); }
+#zigzag .bayes-controls progress { display: block; width: 100%; margin: .15rem 0 .25rem; accent-color: var(--accent); }
 .zigzag-controls { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 1.5rem; margin-bottom: 1rem; }
-.zigzag-budget { padding: .65rem 1rem .8rem; border-left: 3px solid var(--accent); background: #e9eee7; }
+.zigzag-budget { padding: .65rem 1rem .8rem; border-left: 3px solid var(--accent); background: var(--tint); }
 .zigzag-budget h3 { margin: 0; }
 .zigzag-budget output { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 .zigzag-budget progress { display: block; width: 100%; margin: .25rem 0 .55rem; accent-color: var(--accent); }
@@ -244,16 +258,13 @@
 #zigzag-mh-rate { --rate-color: var(--prior); }
 .zigzag-metrics meter::-webkit-meter-optimum-value { background: var(--rate-color); }
 .zigzag-metrics meter::-moz-meter-bar { background: var(--rate-color); }
-.zigzag-efficiency p { max-width: 74ch; margin: .4rem 0 0; }
-.zigzag-efficiency #zigzag-conclusion { max-width: none; }
+.zigzag-efficiency p { margin: .4rem 0 0; }
 .zigzag-histogram-error { display: flex; flex-wrap: wrap; gap: .25rem .85rem; margin-bottom: .2rem; font-weight: 700; color: var(--ink); }
 .zigzag-error-mh { color: var(--prior); }
 .zigzag-error-zz { color: var(--zigzag-color); }
 .zigzag-how { margin-bottom: 1rem; }
 .zigzag-how h3 { margin-bottom: .45rem; }
 .zigzag-how p { margin: 0 0 .45rem; }
-:is(#zigzag, #lasso-lab) .bayes-advanced-body > p { max-width: none; }
-.bf-lab { max-width: 55rem; }
 .bf-models, .bf-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .bf-definitions { margin-bottom: .95rem; }
 .bf-definitions > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: .35rem; border-top: 1px solid var(--rule); padding: .5rem 0; }
@@ -297,13 +308,14 @@
 .criteria-models { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.65rem; }
 .criteria-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem 1rem; max-width: 50rem; }
 .criteria-controls .bayes-range { margin: .35rem 0; }
-.criteria-charts { max-width: 62rem; margin-top: .65rem; }
-.criteria-table-scroll { max-width: 50rem; margin-top: .55rem; overflow-x: auto; }
+.bayes-workbench .bayes-views > h3:first-child { margin-top: 0; }
+.criteria-charts, .lasso-charts { max-width: none; }
+.criteria-table-scroll { max-width: none; margin-top: .75rem; overflow-x: auto; }
 .criteria-results { width: 100%; }
 @media (max-width: 420px) {
   .criteria-controls { grid-template-columns: minmax(0, 1fr); }
 }
-.lasso-priors, .lasso-charts { max-width: 60rem; }
+.lasso-priors { max-width: 60rem; }
 .lasso-priors p { margin-bottom: .35rem; color: var(--muted); }
 .lasso-priors strong { color: var(--ink); }
 .lasso-legend { margin-bottom: .7rem; }
@@ -324,9 +336,9 @@
 .mh-setting { container-type: inline-size; min-width: 0; background: var(--lab); border: 1px solid var(--rule); padding: .95rem; }
 .mh-setting > h3 { margin-bottom: .4rem; }
 .mh-setting > .bayes-range { max-width: 22rem; }
-.mh-hint { border-left: 3px solid var(--accent); padding: .35rem .55rem; background: #ebf0ea; font-size: .91rem; margin: .35rem 0 .65rem; }
-.mh-hint[data-state="slow"] { border-color: #97752c; background: #f5efdf; }
-.mh-hint[data-state="rejection"] { border-color: var(--prior); background: #f8eae5; }
+.mh-hint { border-left: 3px solid var(--accent); padding: .35rem .55rem; background: var(--tint); font-size: .91rem; margin: .35rem 0 .65rem; }
+.mh-hint[data-state="slow"] { border-color: #97752c; background: var(--tint-warm); }
+.mh-hint[data-state="rejection"] { border-color: var(--prior); background: var(--tint-alert); }
 .mh-table th, .mh-table td { font-size: .88rem; }
 .mh-low { color: var(--prior); font-weight: 700; }
 .mh-swatch { display: inline-block; vertical-align: middle; margin-right: .4rem; width: .9rem; border-top: 2px var(--chain-style) var(--chain-color); }
@@ -347,15 +359,45 @@
 }
 
 .bayes-workbench {
-  --bayes-columns: minmax(215px, .85fr) minmax(0, 2.3fr);
+  --bayes-sidebar: 260px;
+  --bayes-columns: minmax(225px, var(--bayes-sidebar)) minmax(0, 1fr);
   display: grid;
   grid-template-columns: var(--bayes-columns);
   border: 1px solid var(--rule);
   border-top: 3px solid var(--accent);
-  border-radius: 0 0 .65rem .65rem;
+  border-radius: 0;
   background: var(--lab);
 }
-.bayes-controls { padding: 1.3rem; background: #f1f0e6; border-right: 1px solid var(--rule); }
+.bayes-workbench--wide {
+  display: block;
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--accent);
+  border-radius: 0;
+  background: var(--lab);
+}
+.bayes-controls { padding: 1.25rem; background: var(--control-bg); border-right: 1px solid var(--rule); }
+.bayes-workbench--wide > .bayes-controls { border-right: 0; border-bottom: 1px solid var(--rule); padding: 1rem 1.25rem; }
+.bayes-workbench--wide > .bayes-controls .bayes-select { display: inline-block; width: auto; }
+.bayes-workbench--wide > .bayes-controls .bayes-secondary { width: auto; }
+.bayes-workbench--wide > .bayes-controls .replication-actions { margin-bottom: 0; }
+.bayes-controls-sticky { position: sticky; top: 1rem; }
+.bayes-controls > .bayes-controls-sticky > .bayes-range:first-child { margin-top: 0; }
+.bayes-controls .bayes-radio-group, .bayes-controls .sampler-targets { width: 100%; margin-bottom: .85rem; }
+.bayes-workbench--wide > .bayes-controls .bayes-radio-group { width: fit-content; margin-bottom: 0; }
+.bayes-controls label[for] { display: block; }
+.bayes-controls select { width: 100%; }
+.bayes-controls .bayes-secondary { width: 100%; }
+.bayes-controls .replication-actions .bayes-secondary { width: auto; }
+.bayes-controls .bayes-range:has(+ .bayes-reference) { margin-bottom: .25rem; }
+.bayes-controls .bayes-reference { margin: .45rem 0 .65rem; font-size: .86rem; line-height: 1.45; }
+.bayes-controls .bayes-reference:last-child { margin-bottom: 0; }
+.bayes-controls .bayes-kpi .bayes-reference { margin: .35rem 0 0; }
+.bayes-kpi { margin-top: .95rem; padding-top: .85rem; border-top: 1px solid var(--rule); font-size: .92rem; font-variant-numeric: tabular-nums; }
+.bayes-kpi p { margin: 0 0 .4rem; color: var(--muted); }
+.bayes-kpi p:last-child { margin-bottom: 0; }
+.bayes-kpi strong { color: var(--ink); }
+.bayes-kpi output { color: var(--accent); font-weight: 700; }
+.bayes-controls-reset { margin-top: .85rem; padding-top: .65rem; border-top: 1px solid var(--rule); }
 .bayes-views { min-width: 0; padding: 1.1rem 1.3rem 1.25rem; }
 .bayes-custom { display: grid; grid-column: 1 / -1; grid-template-columns: var(--bayes-columns); border-top: 1px solid var(--rule); }
 .bayes-custom .bayes-controls { min-width: 0; padding-top: 1.1rem; }
@@ -365,7 +407,105 @@
 .bayes-page button { cursor: pointer; }
 .bayes-page button:disabled { opacity: .55; cursor: default; }
 .bayes-page :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.bayes-page select { display: block; background: var(--lab); color: var(--ink); border: 1px solid #7f8e83; padding: .35rem .5rem; margin: .25rem 0; max-width: 100%; }
+.bayes-page label:has(> select),
+.bayes-page label:has(> .bayes-select) { display: inline-grid; gap: .25rem; }
+.bayes-page label[hidden]:has(> select),
+.bayes-page label[hidden]:has(> .bayes-select) { display: none; }
+.bayes-page select {
+  display: inline-flex;
+  align-items: center;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--lab) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' fill='none' stroke='%2324383b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right .65rem center / 11px 7px;
+  color: var(--ink);
+  border: 1px solid #7f8e83;
+  padding: .35rem 2.1rem .35rem .6rem;
+  margin: .25rem 0;
+  line-height: 1.35;
+  max-width: 100%;
+  cursor: pointer;
+}
+.bayes-page label:has(> select) select { margin: 0; }
+.bayes-select { position: relative; display: inline-block; max-width: 100%; margin: .25rem 0; z-index: 1; }
+.bayes-page label:has(> .bayes-select) .bayes-select { margin: 0; }
+.bayes-controls .bayes-select { display: block; width: 100%; }
+.bayes-inference .bayes-controls .bayes-select { margin-bottom: .75rem; }
+.bayes-inference .bayes-controls .bayes-select:has(#prediction-prior) { margin-bottom: .2rem; }
+.bayes-select[data-open="true"] { z-index: 30; }
+.bayes-select-native { position: absolute !important; width: 0 !important; height: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; opacity: 0; pointer-events: none; overflow: hidden; }
+.bayes-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  width: 100%;
+  min-height: 2.65rem;
+  padding: .35rem .65rem;
+  border: 1px solid #7f8e83;
+  border-radius: .3rem;
+  background: var(--lab);
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.35;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.bayes-select-trigger:hover { border-color: var(--accent); background: #fff; }
+.bayes-select[data-open="true"] .bayes-select-trigger { border-color: var(--accent); }
+.bayes-select-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bayes-select-chevron {
+  flex: none;
+  width: .72rem;
+  height: .5rem;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 210ms cubic-bezier(.22, 1, .36, 1), stroke 160ms ease;
+}
+.bayes-select[data-open="true"] .bayes-select-chevron { transform: rotate(180deg); stroke: var(--accent); }
+.bayes-select-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: max-content;
+  width: 100%;
+  max-height: 17.5rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: .25rem;
+  list-style: none;
+  border: 1px solid var(--accent);
+  border-radius: .3rem;
+  background: var(--lab);
+  box-shadow: 0 10px 24px rgba(36, 56, 59, .14);
+  transform-origin: top center;
+}
+.bayes-select[data-placement="top"] .bayes-select-menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+  transform-origin: bottom center;
+}
+.bayes-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 2.35rem;
+  padding: .35rem .6rem;
+  border-radius: .2rem;
+  color: var(--ink);
+  font-size: .95rem;
+  line-height: 1.35;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.bayes-select-option[data-active="true"] { background: var(--tint); }
+.bayes-select-option[aria-selected="true"] { color: var(--accent); font-weight: 700; }
+.bayes-select-option[aria-selected="true"]::after { content: '✓'; font-size: .85rem; }
+.bayes-select-option[aria-disabled="true"] { opacity: .45; cursor: default; }
 .bayes-page button:is(.bayes-action, .bayes-secondary) { padding: .32rem .72rem; font-weight: 700; border: 1px solid var(--accent); }
 .bayes-action { background: var(--accent); color: white; }
 .bayes-action:hover { background: #173e3d; }
@@ -381,8 +521,10 @@
 .bayes-utility { display: flex; flex-wrap: wrap; gap: .15rem .9rem; margin-top: .55rem; }
 .replication-actions { align-items: center; gap: .45rem .9rem; margin-bottom: .85rem; }
 .replication-actions > .bayes-range { flex: 0 1 14rem; min-width: min(100%, 12rem); margin: 0; }
+.replication-actions > .replication-parameter { flex-basis: 13.5rem; }
+.replication-actions > .replication-parameter:has(#dispersion-phi) { flex-basis: 14.5rem; }
 .replication-actions > output { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.bayes-controls .replication-actions > .bayes-range { flex-basis: 100%; }
+.bayes-workbench > .bayes-controls .replication-actions > .bayes-range { flex-basis: 100%; }
 .bayes-feedback { color: var(--accent); font-size: .95rem; margin-bottom: .5rem; }
 .bayes-mobile-means { display: none; }
 .bayes-record { border-bottom: 1px solid var(--rule); padding: .1rem 0 .85rem; margin-bottom: .7rem; }
@@ -408,20 +550,43 @@
 .bayes-legend .bayes-key-prior::before { border-top: 2px dashed var(--prior); }
 .bayes-legend .bayes-key-likelihood::before { border-top: 2px dotted var(--evidence); }
 .bayes-explanation, .bayes-advanced { border-block-start: 1px solid var(--rule); }
-.bayes-page details summary { color: var(--accent); padding: .8rem 0; cursor: pointer; font-weight: 700; }
+.bayes-page details summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .45rem;
+  list-style: none;
+  color: var(--accent);
+  padding: .8rem 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+.bayes-page details summary::-webkit-details-marker { display: none; }
+.bayes-page details summary::after {
+  content: '';
+  flex: none;
+  margin-inline-start: auto;
+  width: .8rem;
+  height: .55rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' fill='none' stroke='%23245d5b' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
+  transition: transform 240ms cubic-bezier(.22, 1, .36, 1);
+}
+.bayes-page details[open]:not([data-closing="true"]) > summary::after { transform: rotate(180deg); }
 .bayes-explanation { margin-top: 1.1rem; }
-.bayes-explanation p, .bayes-advanced-body > p { max-width: 74ch; }
-.bayes-advanced-title { margin: 2.2rem 0 .45rem; }
+.bayes-explanation-body { padding: .15rem 0 .85rem; }
+.bayes-section-title, .bayes-advanced-title { margin: 2.2rem 0 .45rem; }
 .bayes-advanced:last-of-type { border-block-end: 1px solid var(--rule); }
 .bayes-advanced-body { padding: .35rem 0 1.4rem; }
 .bayes-advanced-body > p { margin-bottom: .7rem; }
-.bayes-advanced[open] > .bayes-advanced-reveal { display: grid; grid-template-rows: 1fr; }
+.bayes-advanced[open] > .bayes-advanced-reveal,
+.bayes-explanation[open] > .bayes-advanced-reveal { display: grid; grid-template-rows: 1fr; }
 .bayes-advanced-content { min-width: 0; min-height: 0; }
 .gpr-section { margin-block: 1.4rem; }
 .gpr-spec-header { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .9rem; }
 .gpr-spec-header > p { flex: 1 1 28rem; min-width: 0; }
 .gpr-section .sampler-panel h4 { margin: 0 0 .25rem; }
-.gpr-readout, .gpr-section figcaption output { font-variant-numeric: tabular-nums; }
+.bayes-progress-readout, .gpr-readout, .gpr-section figcaption output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bayes-progress-readout { color: var(--muted); font-size: .92rem; }
 .gpr-readout output, .gpr-section figcaption output { color: var(--accent); font-weight: 700; }
 .bayes-legend .gpr-key-truth::before { border-top-color: var(--evidence); }
 .bayes-small-sample { margin-bottom: 2.2rem; }
@@ -448,7 +613,6 @@
 .bayes-takeaway { border-left: 3px solid var(--accent); padding-left: .65rem; margin-top: 1rem; }
 .bayes-reference { color: var(--muted); font-size: .9rem; margin: .9rem 0 0; }
 
-.power-prior-intro p { max-width: 74ch; }
 .power-prior-studies { gap: .65rem; margin-bottom: .8rem; }
 .power-prior-study { border: 1px solid var(--rule); background: var(--lab); padding: .75rem .85rem; }
 .power-prior-study h3 { margin: 0; }
@@ -467,19 +631,20 @@
 .power-prior-statistics { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
 .power-prior-statistics strong { color: var(--ink); }
 .power-prior-conclusion { margin-top: .7rem; }
-.power-prior-notice { display: flex; align-items: flex-start; gap: .55rem; padding: .65rem .8rem; border-left: 2px solid var(--accent); background: #ebf0ea; }
+.power-prior-notice { display: flex; align-items: flex-start; gap: .55rem; padding: .65rem .8rem; border-left: 3px solid var(--accent); background: var(--tint); }
 .power-prior-notice > svg { flex: none; width: 1rem; margin-top: .23em; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.power-prior-notice p { max-width: 74ch; margin: 0; }
+.power-prior-notice p { margin: 0; }
 .power-prior-notice p + p { margin-top: .45rem; }
 @media (max-width: 560px) {
   .power-prior-controls { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 860px) {
   .bayes-workbench { --bayes-columns: minmax(172px, .85fr) minmax(0, 2.3fr); grid-template-columns: minmax(0, 1fr); }
   .bayes-controls { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .bayes-controls-sticky { position: static; }
   .bayes-custom .bayes-controls { border-right: 1px solid var(--rule); border-bottom: 0; }
-  .bayes-mobile-means { display: block; margin: -.45rem 0 .65rem; color: var(--accent); font-size: .9rem; font-weight: 700; }
+  .bayes-mobile-means { display: block; margin: .35rem 0 .65rem; color: var(--accent); font-size: .9rem; font-weight: 700; }
 }
 @media (max-width: 560px) {
   .small-sample-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .85rem; }

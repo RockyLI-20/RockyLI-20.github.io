@@ -1,13 +1,19 @@
-import {normalDensity} from './bayes-math.mjs?v=3ee2bc8d6778';
-import {acceptanceTrend, autocorrelation, effectiveSamples, mhMove, targets, tracePoints} from './mcmc-math.mjs?v=3ee2bc8d6778';
-import {math, tex} from './math.mjs?v=3ee2bc8d6778';
-import {reducedMotion} from './tutorial-ui.mjs?v=3ee2bc8d6778';
+import {normalDensity} from './bayes-math.mjs?v=80707faa0a4e';
+import {bananaContours} from './gibbs-math.mjs?v=80707faa0a4e';
+import {acceptanceTrend, autocorrelation, effectiveSamples, lag1Autocorrelation, mhMove, targets, tracePoints} from './mcmc-math.mjs?v=80707faa0a4e';
+import {math, tex} from './math.mjs?v=80707faa0a4e';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=80707faa0a4e';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
-const colors = ['#245d5b', '#a34739', '#65517b', '#30678a'];
+const theme = getComputedStyle(document.querySelector('.bayes-page'));
+const posteriorColor = theme.getPropertyValue('--posterior').trim();
+const priorColor = theme.getPropertyValue('--prior').trim();
+const evidenceColor = theme.getPropertyValue('--evidence').trim();
+const colors = [posteriorColor, priorColor, evidenceColor, '#30678a'];
 const dashes = [null, '5 3', '2 3', '7 3 2 3'];
-const purple = '#65517b';
+const purple = evidenceColor;
+const contourColor = '#77877d';
 const recentStates = 1000;
 const liveStepMs = 12;
 const liveLimit = 2000;
@@ -31,9 +37,9 @@ export function setupMcmcLab(draw) {
   const liveStatus = byId('mh-live-status');
   const formatCount = d3.format(',d');
   const groups = [
-    {key: 'single', label: 'Single setting', sd: 0.4},
-    {key: 'a', label: 'Setting A', sd: 0.2},
-    {key: 'b', label: 'Setting B', sd: 2}
+    {key: 'single', label: 'Single setting', defaultSd: 0.4, sd: 0.4},
+    {key: 'a', label: 'Setting A', defaultSd: 0.2, sd: 0.2},
+    {key: 'b', label: 'Setting B', defaultSd: 2, sd: 2}
   ];
   const activeGroups = () => comparison.checked ? groups.slice(1) : groups.slice(0, 1);
   let liveRequest = 0;
@@ -41,19 +47,20 @@ export function setupMcmcLab(draw) {
   let lastTarget;
   let lastDiagnostic;
   let target;
-  let heatmap;
+  let contours;
   let marginals;
 
   function stopLive() {
     cancelAnimationFrame(liveRequest);
     liveRequest = 0;
     liveButton.textContent = 'Run live';
+    batch.disabled = liveButton.disabled;
   }
 
   function renderActive(update = 'all') {
     const groups = activeGroups();
     liveButton.disabled = groups.every(group => group.step >= liveLimit);
-    batch.disabled = liveButton.disabled;
+    batch.disabled = Boolean(liveRequest) || liveButton.disabled;
     byId('mh-count').value = `${formatCount(d3.min(groups, group => group.step))}/${formatCount(liveLimit)} rounds per chain`;
     liveStatus.textContent = `Budget reached at ${formatCount(liveLimit)} rounds per chain. Select Reset to start again.`;
     liveStatus.hidden = !liveButton.disabled;
@@ -69,11 +76,13 @@ export function setupMcmcLab(draw) {
   function reset(group) {
     group.step = 0;
     group.trace = null;
+    group.acfPlot = null;
+    group.targetStage = null;
     group.chains = group.starts.map((state, i) => {
       const random = d3.randomLcg(6209 + i);
       return {
         random, normal: d3.randomNormal.source(random)(), accepted: 0, sides: 0,
-        draws: [{step: 0, state}], last: null
+        draws: [{step: 0, state}], acfDraws: [], last: null
       };
     });
     updateStartFields(group);
@@ -87,24 +96,7 @@ export function setupMcmcLab(draw) {
     if (!joint) coordinate.value = '0';
     byId('mh-coordinate-label').hidden = !joint;
     marginals = target.marginals.map((density, i) => grid(target.domains[i]).map(x => ({x, y: density(x)})));
-    if (joint) {
-      const size = 32;
-      const [xs, ys] = target.domains.map(domain => grid(domain, size));
-      const tiles = xs.slice(1).flatMap((x2, i) => ys.slice(1).map((y2, j) => {
-        const p = Math.exp(target.logDensity([(xs[i] + x2) / 2, (ys[j] + y2) / 2]));
-        return {i, j, p};
-      }));
-      const peak = d3.max(tiles, d => d.p);
-      const shade = d3.interpolateRgb('#faf9f5', '#668879');
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = size;
-      const context = canvas.getContext('2d');
-      for (const {i, j, p} of tiles) {
-        context.fillStyle = shade(Math.sqrt(p / peak));
-        context.fillRect(i, size - 1 - j, 1, 1);
-      }
-      heatmap = canvas.toDataURL();
-    }
+    contours = joint ? bananaContours(target, d3) : null;
     for (const group of groups) {
       group.starts = target.starts.slice(0, Number(byId('mh-chain-count').value)).map(state => [...state]);
       const select = group.parts['start-chain'];
@@ -127,6 +119,9 @@ export function setupMcmcLab(draw) {
           chain.sides |= move.next[0] < 0 ? 1 : 2;
           chain.last = move;
           chain.draws.push({step: group.step, state: move.next, accepted: move.accepted});
+          const windowDraws = chain.draws.slice(Math.max(1, chain.draws.length - 100));
+          const r = target.domains.map((_, dim) => lag1Autocorrelation(windowDraws.map(d => d.state[dim])));
+          if (r.some(v => v !== null)) chain.acfDraws.push({step: group.step, state: r});
         }
       }
     }
@@ -183,19 +178,16 @@ export function setupMcmcLab(draw) {
         return {x, lo: current[1] - rise, hi: current[1] + rise};
       });
       return {
-        x: {domain: xDomain, label: 'X'}, y: {domain: yDomain, label: 'Y', zero: false, grid: false},
+        x: {domain: xDomain, label: 'X'}, y: {domain: yDomain, label: 'Y', zero: false, grid: true},
         marks: [
-          Plot.image([[d3.mean(xDomain), d3.mean(yDomain)]], {
-            x: d => d[0], y: d => d[1], src: () => heatmap,
-            width: width - 60, height: height - 66, preserveAspectRatio: 'none', imageRendering: 'pixelated'
-          }),
+          Plot.line(contours, {x: 'x', y: 'y', z: 'group', stroke: contourColor, strokeWidth: 1.15}),
           Plot.areaY(contour(2 * group.sd), {x: 'x', y1: 'lo', y2: 'hi', ...shade}),
           Plot.areaY(contour(group.sd), {x: 'x', y1: 'lo', y2: 'hi', ...shade}),
           Plot.link(move ? [move] : [], {
             x1: d => d.current[0], y1: d => d.current[1], x2: d => d.proposal[0], y2: d => d.proposal[1],
             stroke: purple, strokeDasharray: '3 3', clip: true
           }),
-          Plot.dot(states, {x: d => d.state[0], y: d => d.state[1], fill: 'color', r: 4.5, clip: true}),
+          Plot.dot(states, {x: d => d.state[0], y: d => d.state[1], fill: 'color', stroke: '#fffefa', strokeWidth: 1.2, r: 4.5, clip: true}),
           Plot.dot(move ? [move.proposal] : [], {x: d => d[0], y: d => d[1], stroke: purple, r: 7, clip: true})
         ]
       };
@@ -256,6 +248,53 @@ export function setupMcmcLab(draw) {
     });
   }
 
+  function renderAcf(group, axis, stateLabel) {
+    const {parts, chains, step} = group;
+    const width = parts.acf.clientWidth;
+    if (!group.acfPlot || group.acfPlot.width !== width || group.acfPlot.axis !== axis) {
+      const height = 205;
+      const {marginLeft: left, marginRight, marginTop: top, marginBottom} = traceFrame;
+      const right = width - marginRight;
+      const bottom = height - marginBottom;
+      const svg = draw(parts.acf.id, `Rolling lag-1 autocorrelation by iteration for ${stateLabel}`, {
+        width, ...traceFrame, x: {axis: null}, y: {domain: [-1, 1], label: 'Correlation', zero: false},
+        marks: [
+          Plot.ruleY([0], {stroke: '#aaa'}),
+          Plot.ruleY([0.8], {stroke: '#97752c', strokeOpacity: 0.45, strokeDasharray: '3 3'})
+        ]
+      }, height);
+      const chart = d3.select(svg);
+      const clip = `mh-acf-clip-${group.key}`;
+      chart.append('defs').append('clipPath').attr('id', clip)
+        .append('rect').attr('x', left).attr('y', top).attr('width', right - left).attr('height', bottom - top);
+      const xAxis = chart.append('g').attr('transform', `translate(0,${bottom})`);
+      chart.append('text').attr('x', right).attr('y', height - 9).attr('text-anchor', 'end')
+        .attr('fill', 'currentColor').text('Iteration →');
+      const marks = chart.append('g').attr('clip-path', `url(#${clip})`);
+      const paths = chains.map((_, i) => marks.append('path').attr('fill', 'none')
+        .attr('stroke', colors[i]).attr('stroke-width', 1.8).attr('stroke-dasharray', dashes[i]));
+      const dots = chains.map((_, i) => marks.append('circle').attr('fill', colors[i]).attr('r', 3).attr('visibility', 'hidden'));
+      const x = d3.scaleLinear([0, 1], [left, right]);
+      const y = svg.scale('y').apply;
+      group.acfPlot = {width, axis, x, y, xAxis, paths, dots, buckets: Math.max(1, Math.floor((right - left) / 2))};
+    }
+    const plot = group.acfPlot;
+    plot.x.domain([0, Math.max(1, step)]);
+    plot.xAxis.call(d3.axisBottom(plot.x).ticks(width < 370 ? 4 : 7).tickFormat(integerTick).tickSizeOuter(0));
+    const line = d3.line().defined(d => d.state[axis] !== null).x(d => plot.x(d.step)).y(d => plot.y(d.state[axis]));
+    chains.forEach((chain, i) => {
+      const valid = chain.acfDraws.filter(d => d.state[axis] !== null);
+      const sampled = valid.length > 2 ? tracePoints(valid, axis, plot.buckets) : valid;
+      plot.paths[i].attr('d', sampled.length ? line(sampled) : null);
+      const last = valid.at(-1);
+      if (last) {
+        plot.dots[i].attr('cx', plot.x(last.step)).attr('cy', plot.y(last.state[axis])).attr('visibility', 'visible');
+      } else {
+        plot.dots[i].attr('visibility', 'hidden');
+      }
+    });
+  }
+
   function render(group, update = 'all') {
     const {parts, chains, step} = group;
     const axis = Number(coordinate.value);
@@ -263,13 +302,14 @@ export function setupMcmcLab(draw) {
     const stateLabel = joint ? (axis ? 'Y' : 'X') : 'State';
     const states = chains.map((chain, i) => ({state: chain.draws.at(-1).state, color: colors[i]}));
     renderTrace(group, axis, stateLabel, states);
+    renderAcf(group, axis, stateLabel);
     if (update === 'trace') return;
 
     const focus = Number(parts['start-chain'].value);
     const chart = (name, label, options, height = 205) => draw(parts[name].id, label, options, height);
     const move = chains[focus].last;
     parts['target-key'].textContent = joint
-      ? 'Joint density in green. Purple shading marks the 1 and 2 SD proposal contours for the selected chain. Click to set its start.'
+      ? 'Gray lines show target density contours; shaded dots accumulate chain draws. Purple circles mark 1 and 2 SD proposals for the selected chain. Click to set its start.'
       : 'Gray line is the target. Purple shading is the next proposal density for the selected chain. Click to set its start.';
     parts.decision.innerHTML = move
       ? `Chain ${focus + 1} · ${math(tex`(${stateText(move.current)})\to(${stateText(move.proposal)})`)} · ${move.accepted ? 'Accepted' : 'Rejected'} (${percent(move.chance)})`
@@ -279,10 +319,54 @@ export function setupMcmcLab(draw) {
     if (joint) {
       const [xSpan, ySpan] = target.domains.map(([lo, hi]) => hi - lo);
       targetHeight = 66 + (targetWidth - 60) * ySpan / xSpan;
+      const svg = createPlot(parts.target, {
+        ...targetMarks(group, states, focus, targetWidth, targetHeight),
+        width: targetWidth, height: targetHeight,
+        marginTop: 24, marginBottom: 42, marginLeft: 48, marginRight: 12,
+        ariaLabel: 'Target density contours, accumulated draws, and proposal region'
+      });
+      if (!group.targetStage || group.targetStage.width !== targetWidth || group.targetStage.height !== targetHeight || group.targetStage.target !== target) {
+        const canvas = document.createElement('canvas');
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(targetWidth * pixelRatio);
+        canvas.height = Math.round(targetHeight * pixelRatio);
+        canvas.setAttribute('aria-hidden', 'true');
+        const context = canvas.getContext('2d');
+        context.setTransform(canvas.width / targetWidth, 0, 0, canvas.height / targetHeight, 0, 0);
+        context.beginPath();
+        context.rect(48, 24, targetWidth - 60, targetHeight - 66);
+        context.clip();
+        context.globalAlpha = 0.3;
+        const stage = document.createElement('div');
+        stage.className = 'sampler-density-stage';
+        stage.style.width = `${targetWidth}px`;
+        stage.append(canvas, svg);
+        parts.target.replaceChildren(stage);
+        group.targetStage = {
+          width: targetWidth, height: targetHeight, target, stage, context,
+          x: svg.scale('x').apply, y: svg.scale('y').apply, painted: -1
+        };
+      } else {
+        group.targetStage.stage.lastChild.replaceWith(svg);
+      }
+      const {context, x, y} = group.targetStage;
+      for (let s = group.targetStage.painted + 1; s <= step; s += 1) {
+        chains.forEach(({draws}, i) => {
+          const [px, py] = draws[s].state;
+          context.fillStyle = colors[i];
+          context.beginPath();
+          context.arc(x(px), y(py), 2.1, 0, 2 * Math.PI);
+          context.fill();
+        });
+      }
+      group.targetStage.painted = step;
+      group.targetPlot = svg;
+    } else {
+      group.targetStage = null;
+      group.targetPlot = chart('target', 'Target and proposal, with current states and last proposed point', {
+        ...targetMarks(group, states, focus, targetWidth, targetHeight), width: targetWidth
+      }, targetHeight);
     }
-    group.targetPlot = chart('target', 'Target and proposal, with current states and last proposed point', {
-      ...targetMarks(group, states, focus, targetWidth, targetHeight), width: targetWidth
-    }, targetHeight);
     if (update === 'target') return;
 
     const samples = chains.map(chain => chain.draws.slice(Math.max(1, chain.draws.length - recentStates)));
@@ -320,13 +404,6 @@ export function setupMcmcLab(draw) {
       step >= 20 && !rejection && !slow && !stuck ? 'Compare the ACF decay and how much the traces overlap.' : ''
     ].filter(Boolean).join(' ')}`;
 
-    const acfPoints = tagged((_, i) => acfs[i].map((y, lag) => ({lag, y})));
-    chart('acf', `Autocorrelation by chain for ${stateLabel}`, {
-      x: {domain: [0, 40], tickFormat: integerTick, label: 'Lag'},
-      y: {domain: [-1, 1], label: 'Correlation'},
-      marks: [Plot.ruleY([0], {stroke: '#aaa'}), ...lines(acfPoints, 'lag', 'y')]
-    });
-
     const marginal = marginals[axis];
     const estimated = tagged((_, i) => {
       const recent = samples[i].slice(-200);
@@ -344,7 +421,7 @@ export function setupMcmcLab(draw) {
     chart('acceptance', 'Rolling acceptance rates for the latest 100 steps', {
       x: {domain: [Math.max(0, step - 99), Math.max(1, step)], tickFormat: integerTick, label: 'Iteration'},
       y: {domain: [0, 1], label: 'Acceptance', tickFormat: d3.format('.0%')},
-      marks: [Plot.ruleY([0.2], {stroke: '#a34739', strokeOpacity: 0.5, strokeDasharray: '3 3'}), ...lines(trend, 'step', 'rate')]
+      marks: [Plot.ruleY([0.2], {stroke: priorColor, strokeOpacity: 0.5, strokeDasharray: '3 3'}), ...lines(trend, 'step', 'rate')]
     });
   }
 
@@ -401,10 +478,12 @@ export function setupMcmcLab(draw) {
       return;
     }
     liveButton.textContent = 'Stop';
+    batch.disabled = true;
     advanceLive(1);
     if (liveButton.disabled) return;
     lastStep = lastTarget = lastDiagnostic = performance.now();
     liveRequest = requestAnimationFrame(runLive);
+    batch.disabled = true;
   });
   reducedMotion.addEventListener('change', () => {
     stopLive();
@@ -412,9 +491,16 @@ export function setupMcmcLab(draw) {
   });
   byId('mh-reset').addEventListener('click', () => {
     stopLive();
-    for (const group of activeGroups()) reset(group);
-    renderActive();
+    distribution.value = 'mixture';
+    byId('mh-chain-count').value = '2';
+    coordinate.value = '0';
+    comparison.checked = true;
+    for (const group of groups) {
+      group.sd = group.defaultSd;
+      group.parts.sd.value = group.defaultSd;
+    }
+    setTarget();
   });
-  window.addEventListener('resize', () => renderActive());
+  observeResize(root, () => renderActive());
   setTarget();
 }

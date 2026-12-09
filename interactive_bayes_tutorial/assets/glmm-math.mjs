@@ -1,6 +1,5 @@
-import {countLaplace} from './count-math.mjs?v=3ee2bc8d6778';
-
-const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
+import {dot} from './core-math.mjs?v=80707faa0a4e';
+import {countLaplace} from './count-math.mjs?v=80707faa0a4e';
 
 function design(x, group, tau, groupCount) {
   // Standardize the coefficients so their prior precision is the identity.

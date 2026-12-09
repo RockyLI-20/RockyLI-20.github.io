@@ -1,10 +1,11 @@
-import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=3ee2bc8d6778';
-import {axisMath, math} from './math.mjs?v=3ee2bc8d6778';
-import {autocorrelation, effectiveSamples, mhMove, tracePoints} from './mcmc-math.mjs?v=3ee2bc8d6778';
-import {reducedMotion} from './tutorial-ui.mjs?v=3ee2bc8d6778';
+import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=80707faa0a4e';
+import {math} from './math.mjs?v=80707faa0a4e';
+import {autocorrelation, effectiveSamples, mhMove, splitRhat, tracePoints} from './mcmc-math.mjs?v=80707faa0a4e';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=80707faa0a4e';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
+const theme = getComputedStyle(document.querySelector('.bayes-page'));
 const budget = 2000;
 const batchSize = 200;
 const stepMs = 8;
@@ -12,11 +13,12 @@ const traceRefreshMs = 30;
 const targetRefreshMs = 120;
 const diagnosticRefreshMs = 280;
 const recentStates = 1000;
-const colors = ['#245d5b', '#a34739'];
+const colors = [theme.getPropertyValue('--posterior').trim(), theme.getPropertyValue('--prior').trim()];
 const dashes = [null, '5 3'];
 const contourColor = '#77877d';
 const formatRound = d3.format(',d');
 const formatMean = d3.format('.2f');
+const rhatLabel = math('\\hat{R}');
 const controls = [...document.querySelectorAll('input[name="sampler-target"]')];
 const swatches = [...document.querySelectorAll('[data-sampler-chain]')];
 const proposal = byId('sampler-proposal');
@@ -72,7 +74,6 @@ function reset() {
   byId('sampler-sigma-value').value = sigmaValue.toFixed(1);
   byId('sampler-bend-value').value = bendValue.toFixed(2);
   byId('sampler-proposal-control').hidden = !complex;
-  byId('sampler-target-note').hidden = !bendValue;
   samplers = [
     {id: 'gibbs', name: 'Gibbs', chains: makeChains(6312), move: (state, {normal, random}) =>
       target.gibbs(state, normal, random)},
@@ -111,12 +112,12 @@ function makeDensity(sampler, host, width) {
   const [xDomain, yDomain] = target.domains;
   const plotWidth = width - 51;
   const height = Math.min(350, 63 + Math.round(plotWidth * (yDomain[1] - yDomain[0]) / (xDomain[1] - xDomain[0])));
-  const svg = Plot.plot({
+  const svg = createPlot(host, {
     width, height, marginLeft: 39, marginRight: 12, marginTop: 22, marginBottom: 41,
     ariaLabel: `${sampler.name} chain draws over the true density contours for x1 and x2`,
-    style: {background: 'transparent', fontFamily: 'inherit', fontSize: 12},
     x: {domain: xDomain, label: null, ticks: 5},
     y: {domain: yDomain, label: null, ticks: 5, grid: true},
+    xMath: xLabel, yMath: yLabel,
     marks: [Plot.line(contours, {x: 'x', y: 'y', z: 'group', stroke: contourColor, strokeWidth: 1.15})]
   });
   const canvas = document.createElement('canvas');
@@ -135,8 +136,6 @@ function makeDensity(sampler, host, width) {
   const current = sampler.chains.map((_, i) =>
     layer.append('circle').attr('fill', colors[i]).attr('r', 5).attr('stroke', '#fffefa').attr('stroke-width', 1.3)
   );
-  axisMath(svg, '↑ ' + yLabel, {x: 4, width: width - 8});
-  axisMath(svg, xLabel + ' →', {x: 4, y: height - 22, width: width - 20, align: 'right'});
   const stage = document.createElement('div');
   stage.className = 'sampler-density-stage';
   stage.style.width = `${width}px`;
@@ -173,10 +172,9 @@ function densityPlot(sampler) {
 function makeTrace(sampler, host, width, coordinate) {
   const bottom = 121;
   const right = width - 12;
-  const svg = Plot.plot({
+  const svg = createPlot(host, {
     width, height: 160, marginLeft: 39, marginRight: 12, marginTop: 8, marginBottom: 39,
     ariaLabel: `${sampler.name} traces for x${coordinate + 1} from the start of each chain`,
-    style: {background: 'transparent', fontFamily: 'inherit', fontSize: 12},
     x: {axis: null},
     y: {domain: target.domains[coordinate], label: null, grid: true, ticks: 5},
     marks: []
@@ -222,34 +220,87 @@ function render(update = 'all') {
   batch.disabled = Boolean(frame) || complete;
   byId('sampler-rounds').value = `${formatRound(round)}/${formatRound(budget)} rounds per chain${complete ? ' · Budget reached' : ''}`;
   if (update !== 'all') return;
+  const formatRhat = value => {
+    if (value === null) return '—';
+    if (!Number.isFinite(value) || value > 10) return '>10';
+    return value.toFixed(2);
+  };
+  const rhatClass = value => {
+    if (value === null) return '';
+    if (!Number.isFinite(value) || value > 1.1) return ' class="mh-low"';
+    if (value > 1.05) return ' class="sampler-rhat-warn"';
+    return '';
+  };
   const [gibbs, mh] = samplers.map(sampler => {
     const {id, chains} = sampler;
-    const axes = [0, 1];
-    const mean = round ? axes.map(i => formatMean(d3.sum(chains, c => c.sums[i]) / (round * chains.length))) : null;
-    const ess = round < 20 ? null : axes.map(i => Math.round(d3.sum(chains, ({draws}) => {
-      const values = draws.slice(Math.max(1, draws.length - recentStates)).map(d => d.state[i]);
-      return effectiveSamples(values.length, autocorrelation(values));
-    })));
-    byId(`sampler-${id}-metrics`).innerHTML =
-      `Mean ${pairLabel} ${mean ? '(' + mean.join(', ') + ')' : '—'} · Effective Sample Size ${ess ? ess.join(' / ') : '—'}`;
-    return ess;
+    const recent = chains.map(({draws}) => draws.slice(Math.max(1, draws.length - recentStates)));
+    const perChainEss = round < 20 ? null : recent.map(draws =>
+      [0, 1].map(axis => Math.round(effectiveSamples(draws.length, autocorrelation(draws.map(d => d.state[axis])))))
+    );
+    const rhats = round < 20 ? [null, null] : [0, 1].map(axis =>
+      splitRhat(recent.map(draws => draws.map(d => d.state[axis])))
+    );
+    byId(`sampler-${id}-metrics`).innerHTML = chains.map((chain, i) => {
+      const meanText = round ? `(${formatMean(chain.sums[0] / round)}, ${formatMean(chain.sums[1] / round)})` : '—';
+      const ess1 = perChainEss ? perChainEss[i][0] : '—';
+      const ess2 = perChainEss ? perChainEss[i][1] : '—';
+      return `<tr><th scope="row"><span class="mh-swatch" style="--chain-color:${colors[i]};--chain-style:${i === 0 ? 'solid' : 'dashed'}"></span>${i + 1}</th><td>${meanText}</td><td>${ess1}</td><td>${ess2}</td></tr>`;
+    }).join('');
+    const maxRhat = rhats.every(v => v === null) ? null : Math.max(...rhats.filter(v => v !== null));
+    const mixingStatus = maxRhat === null
+      ? 'Run ≥ 20 rounds for split-R̂'
+      : !Number.isFinite(maxRhat) || maxRhat > 1.1
+        ? 'Chains not mixed (> 1.10)'
+        : maxRhat > 1.05
+          ? 'Still converging (1.05–1.10)'
+          : 'Chains well mixed (≤ 1.05)';
+    byId(`sampler-${id}-rhat`).innerHTML =
+      `<strong>Split ${rhatLabel}</strong> · ${xLabel}: <span${rhatClass(rhats[0])}>${formatRhat(rhats[0])}</span> · ${yLabel}: <span${rhatClass(rhats[1])}>${formatRhat(rhats[1])}</span> · <span${rhatClass(maxRhat)}>${mixingStatus}</span>`;
+    return {
+      minEss: perChainEss ? [0, 1].map(axis => Math.min(perChainEss[0][axis], perChainEss[1][axis])) : null,
+      maxRhat
+    };
   });
+
+  const gibbsHint = byId('sampler-gibbs-hint');
+  gibbsHint.dataset.state = gibbs.maxRhat !== null && (!Number.isFinite(gibbs.maxRhat) || gibbs.maxRhat > 1.1)
+    ? 'rejection'
+    : gibbs.maxRhat !== null && gibbs.maxRhat > 1.05
+      ? 'slow'
+      : 'ready';
+  gibbsHint.textContent = gibbs.maxRhat === null
+    ? 'Draws directly from the two full conditionals.'
+    : gibbsHint.dataset.state === 'ready'
+      ? 'Full conditionals mix well across both chains.'
+      : 'Chains are still adapting along the curved ridge.';
+
   const chains = samplers[1].chains;
   const acceptance = round ? d3.sum(chains, c => c.accepted) / (round * chains.length) : 0;
   const rate = round ? `${d3.format('.0%')(acceptance)} accepted. ` : '';
   const hint = byId('sampler-mh-hint');
-  hint.dataset.state = round >= 20 && acceptance < 0.2 ? 'rejection' : sd / sigma.valueAsNumber <= 1 / 6 ? 'slow' : 'ready';
-  hint.textContent = rate + (hint.dataset.state === 'rejection'
+  const poorRhat = mh.maxRhat !== null && (!Number.isFinite(mh.maxRhat) || mh.maxRhat > 1.1);
+  const marginalRhat = mh.maxRhat !== null && mh.maxRhat > 1.05;
+  hint.dataset.state = (round >= 20 && acceptance < 0.2) || poorRhat
+    ? 'rejection'
+    : sd / sigma.valueAsNumber <= 1 / 6 || marginalRhat
+      ? 'slow'
+      : 'ready';
+  hint.textContent = rate + (round >= 20 && acceptance < 0.2
     ? 'High rejection rate. The chain often repeats its current state.'
-    : hint.dataset.state === 'slow'
-      ? 'Small moves. Watch the chain crawl even when proposals are accepted.'
-      : `Normal random walk with SD ${d3.format('.2~f')(sd)}.`);
+    : poorRhat
+      ? 'Chains have not converged yet (split R̂ > 1.10).'
+      : sd / sigma.valueAsNumber <= 1 / 6
+        ? 'Small moves. Watch the chain crawl even when proposals are accepted.'
+        : marginalRhat
+          ? 'Chains are still converging (split R̂ > 1.05).'
+          : `Normal random walk with SD ${d3.format('.2~f')(sd)}.`);
+
   const summary = byId('sampler-conclusion');
-  const compare = (i, label) => gibbs[i] === mh[i] ? `${label} ESS is tied`
-    : `${gibbs[i] > mh[i] ? 'Gibbs' : 'MH'} has higher ${label} ESS`;
-  summary.innerHTML = gibbs
-    ? `After ${formatRound(round)} rounds per chain, ${compare(0, xLabel)}. ${compare(1, yLabel)}.`
-    : 'Run at least 20 rounds to compare the effective sample sizes.';
+  const compare = (i, label) => gibbs.minEss[i] === mh.minEss[i] ? `${label} min-chain ESS is tied`
+    : `${gibbs.minEss[i] > mh.minEss[i] ? 'Gibbs' : 'MH'} has higher min-chain ${label} ESS`;
+  summary.innerHTML = gibbs.minEss
+    ? `After ${formatRound(round)} rounds per chain, ${compare(0, xLabel)}; ${compare(1, yLabel)}.`
+    : 'Run at least 20 rounds to compare per-chain ESS and split-R̂ convergence.';
 }
 
 function runLive(now) {
@@ -309,7 +360,14 @@ bend.addEventListener('input', () => {
   complexBend = bend.value;
   reset();
 });
-byId('sampler-reset').addEventListener('click', reset);
-window.addEventListener('resize', () => render());
+byId('sampler-reset').addEventListener('click', () => {
+  for (const control of controls) control.checked = control.defaultChecked;
+  proposal.value = proposal.defaultValue;
+  sigma.value = sigma.defaultValue;
+  complexBend = bend.defaultValue;
+  bend.value = bend.defaultValue;
+  reset();
+});
+observeResize(byId('gibbs-mh'), () => render());
 swatches.forEach((item, i) => item.style.setProperty('--chain-color', colors[i]));
 reset();

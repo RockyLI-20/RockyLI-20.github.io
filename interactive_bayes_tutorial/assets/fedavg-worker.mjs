@@ -1,4 +1,4 @@
-import {accuracy, batchesPerRound, displayedWeights, fitRound, initialParameters, partitionClients, predictExample, readMnistSubset, representativeImages} from './fedavg-math.mjs?v=3ee2bc8d6778';
+import {accuracy, batchesPerRound, displayedWeights, fitRound, initialParameters, partitionClients, predictExample, readMnistSubset, representativeImages} from './fedavg-math.mjs?v=80707faa0a4e';
 
 let dataset;
 let currentRun;
@@ -28,7 +28,7 @@ self.onmessage = async ({data}) => {
       const initialAccuracy = accuracy(weights, mnist.test);
       const serverWeights = displayedWeights(weights);
       self.postMessage({
-        type: 'ready', runId, examples: mnist.examples,
+        type: 'ready', runId,
         clientImages: examples.map(({pixels}) => pixels),
         metrics: {
           round: 0,

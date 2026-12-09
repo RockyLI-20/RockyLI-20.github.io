@@ -1,5 +1,5 @@
-import {normalDensity} from './bayes-math.mjs?v=3ee2bc8d6778';
-import {mixtureDensity} from './inference-math.mjs?v=3ee2bc8d6778';
+import {normalDensity} from './bayes-math.mjs?v=80707faa0a4e';
+import {mixtureDensity} from './inference-math.mjs?v=80707faa0a4e';
 
 const standard = normalDensity(0, 1);
 const logNormal = (x, mean, sd) => -0.5 * ((x - mean) / sd) ** 2 - Math.log(sd * Math.sqrt(2 * Math.PI));
@@ -53,6 +53,22 @@ export function mhMove(current, stepSize, target, normal, uniform, currentLogDen
     nextLogDensity: accepted ? proposedLogDensity : currentLogDensity};
 }
 
+export function lag1Autocorrelation(values) {
+  if (values.length < 5) return null;
+  const mean = values.reduce((sum, x) => sum + x, 0) / values.length;
+  let variance = 0;
+  let covariance = 0;
+  let previous = values[0] - mean;
+  variance += previous * previous;
+  for (let i = 1; i < values.length; i += 1) {
+    const centered = values[i] - mean;
+    variance += centered * centered;
+    covariance += centered * previous;
+    previous = centered;
+  }
+  return variance <= 1e-14 ? null : covariance / variance;
+}
+
 export function autocorrelation(values, maxLag = 40) {
   if (values.length < 2) return [];
   const mean = values.reduce((sum, x) => sum + x, 0) / values.length;
@@ -77,6 +93,25 @@ export function effectiveSamples(size, acf) {
     integrated += pair;
   }
   return size / (1 + 2 * integrated);
+}
+
+export function splitRhat(chains) {
+  if (chains.length < 2) return null;
+  const minLength = Math.min(...chains.map(values => values.length));
+  const half = Math.floor(minLength / 2);
+  if (half < 10) return null;
+  const halves = chains.flatMap(values => [values.slice(0, half), values.slice(values.length - half)]);
+  const m = halves.length;
+  const stats = halves.map(segment => {
+    const mean = segment.reduce((sum, x) => sum + x, 0) / half;
+    const variance = segment.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (half - 1);
+    return {mean, variance};
+  });
+  const grandMean = stats.reduce((sum, s) => sum + s.mean, 0) / m;
+  const between = half * stats.reduce((sum, s) => sum + (s.mean - grandMean) ** 2, 0) / (m - 1);
+  const within = stats.reduce((sum, s) => sum + s.variance, 0) / m;
+  if (within <= 1e-14) return between <= 1e-14 ? null : Infinity;
+  return Math.sqrt(((half - 1) / half * within + between / half) / within);
 }
 
 export function acceptanceTrend(draws, horizon = 100, window = 20) {

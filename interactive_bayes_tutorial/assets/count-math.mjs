@@ -1,7 +1,5 @@
-import {choleskySolver} from './inference-math.mjs?v=3ee2bc8d6778';
-
-const dot = (a, b) => a.reduce((sum, value, i) => sum + value * b[i], 0);
-const softplus = x => Math.max(x, 0) + Math.log1p(Math.exp(-Math.abs(x)));
+import {dot, logGamma, logGammaRatio, softplus, stirlingCorrection} from './core-math.mjs?v=80707faa0a4e';
+import {choleskySolver} from './inference-math.mjs?v=80707faa0a4e';
 
 function poissonLoss(y, eta, logY) {
   const difference = eta - logY;
@@ -49,26 +47,6 @@ export function countLaplace(rows, y, start, phi = Infinity) {
     mode = next;
   }
   throw new Error('Count posterior mode did not converge');
-}
-
-function stirlingCorrection(x) {
-  const inv = 1 / x;
-  const square = inv * inv;
-  return inv * (1 / 12 - square * (1 / 360 - square * (1 / 1260 - square * (1 / 1680 - square / 1188))));
-}
-
-function logGamma(x) {
-  let shift = 0;
-  for (; x < 10; x += 1) shift -= Math.log(x);
-  return shift + (x - 0.5) * Math.log(x) - x + Math.log(2 * Math.PI) / 2 + stirlingCorrection(x);
-}
-
-function logGammaRatio(x, delta) {
-  // Evaluate log Γ(x + delta) − log Γ(x) without subtracting two large values.
-  const shifted = x + delta;
-  if (x < 10 || shifted < 10) return logGamma(shifted) - logGamma(x);
-  return delta * Math.log(x) + (shifted - 0.5) * Math.log1p(delta / x) - delta
-    + stirlingCorrection(shifted) - stirlingCorrection(x);
 }
 
 function logPoissonProbability(y, mu) {

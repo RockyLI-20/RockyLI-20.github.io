@@ -1,9 +1,9 @@
 import {
   betaDensity, betaUpdate, countHeads, logOdds, logOddsDensity, relativeLikelihood
-} from './bayes-math.mjs?v=3ee2bc8d6778';
-import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=3ee2bc8d6778';
-import {axisMath, betaMath, math, tex} from './math.mjs?v=3ee2bc8d6778';
-import {reducedMotion} from './tutorial-ui.mjs?v=3ee2bc8d6778';
+} from './bayes-math.mjs?v=80707faa0a4e';
+import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=80707faa0a4e';
+import {axisMath, betaMath, math, tex} from './math.mjs?v=80707faa0a4e';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=80707faa0a4e';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
@@ -56,10 +56,9 @@ function draw(id, label, x, y, marks, height = 215) {
     secondary.textContent = rightLabel;
     axisLabel.append(secondary);
   }
-  const svg = Plot.plot({
+  const svg = createPlot(container, {
     width, height: height - 14, marginLeft: 45, marginRight: rightLabel ? 38 : 12, marginTop: 9, marginBottom: 41,
     ariaLabel: label,
-    style: {background: 'transparent', fontFamily: 'inherit', fontSize: 12},
     x: {ticks: width < 215 ? 2 : width < 380 ? 4 : 7, domain: x.domain, label: null},
     y: {grid: true, ticks: 4, ...scale, label: null},
     marks
@@ -115,6 +114,7 @@ function renderSmallSample() {
   writeMath('small-sample-mle', math(tex`\hat\theta=x/n=${estimate.toFixed(3)}`));
   write('small-sample-mean', posterior.mean.toFixed(3));
   write('small-sample-comparison', `(${comparison} ${estimate.toFixed(3)})`);
+  writeMath('small-sample-kpi', `${math(tex`\hat\theta=${estimate.toFixed(3)}`)} → Posterior mean <strong>${posterior.mean.toFixed(3)}</strong>`);
   writeMath('small-sample-ci', `95% Clopper–Pearson CI ${math(ci)}`);
   writeMath('small-sample-hpd', `${betaMath(posterior.a, posterior.b)} posterior · 95% HPD ${math(regions.map(intervalText).join(tex` \cup `))}`);
 
@@ -148,12 +148,13 @@ function makeCoinPlot(id) {
   const relative = y.copy();
   const legend = d3.create('div').attr('class', 'bayes-axis-label').text('Density');
   const rightLabel = legend.append('span').text('Relative likelihood');
-  const svg = d3.create('svg').attr('width', width).attr('height', height).attr('role', 'img');
+  const svg = d3.create('svg').attr('width', width).attr('height', height).attr('role', 'img')
+    .style('font-family', 'inherit').style('font-size', '12px');
   const grid = svg.append('g').attr('transform', `translate(${left},0)`).attr('class', 'bayes-coin-grid');
-  const yAxis = svg.append('g').attr('transform', `translate(${left},0)`);
-  const rightAxis = svg.append('g').attr('transform', `translate(${right},0)`).attr('color', evidenceColor)
+  const yAxis = svg.append('g').attr('transform', `translate(${left},0)`).style('font-size', '10px');
+  const rightAxis = svg.append('g').attr('transform', `translate(${right},0)`).attr('color', evidenceColor).style('font-size', '10px')
     .call(d3.axisRight(relative).tickValues([0, 0.5, 1]).tickFormat(d3.format('.1f')).tickSizeOuter(0));
-  svg.append('g').attr('transform', `translate(0,${bottom})`)
+  svg.append('g').attr('transform', `translate(0,${bottom})`).style('font-size', '10px')
     .call(d3.axisBottom(x).ticks(width < 215 ? 2 : width < 380 ? 4 : 7).tickSizeOuter(0));
   axisMath(svg.node(), `${probAxis.label}, ${math(probAxis.symbol)} →`, {
     x: left, y: height - 20, width: right - left, align: 'right'
@@ -382,9 +383,11 @@ byId('simulate').addEventListener('click', () => {
 byId('clear-tosses').addEventListener('click', clearTosses);
 byId('reset-tosses').addEventListener('click', () => {
   random = d3.randomLcg(6206);
-  byId('coin-bias').value = 0.5;
-  byId('simulate-count').value = 10;
+  byId('coin-bias').value = byId('coin-bias').defaultValue;
+  byId('simulate-count').value = byId('simulate-count').defaultValue;
   byId('growth-limit').value = byId('growth-limit').defaultValue;
+  byId('custom-alpha').value = byId('custom-alpha').defaultValue;
+  byId('custom-beta').value = byId('custom-beta').defaultValue;
   updateSimulateButton();
   clearTosses();
 });
@@ -406,11 +409,26 @@ byId('small-sample-extreme').addEventListener('click', () => {
   smallSampleN.value = smallSampleN.max;
   renderSmallSample();
 });
+byId('small-sample-reset').addEventListener('click', () => {
+  smallSampleX.value = smallSampleX.defaultValue;
+  smallSampleN.value = smallSampleN.defaultValue;
+  renderSmallSample();
+});
 for (const id of ['objective-heads', 'objective-tails']) byId(id).addEventListener('input', renderObjective);
 byId('objective').addEventListener('toggle', renderObjective);
 byId('objective-prior').addEventListener('change', renderObjective);
+byId('objective-reset').addEventListener('click', () => {
+  byId('objective-heads').value = byId('objective-heads').defaultValue;
+  byId('objective-tails').value = byId('objective-tails').defaultValue;
+  byId('objective-prior').value = 'uniform';
+  renderObjective();
+});
 byId('coordinates').addEventListener('toggle', renderCoordinates);
 byId('cutoff').addEventListener('input', renderCoordinates);
+byId('coordinates-reset').addEventListener('click', () => {
+  byId('cutoff').value = byId('cutoff').defaultValue;
+  renderCoordinates();
+});
 byId('growth-limit').addEventListener('input', () => {
   stopGrowth();
   renderCoin();
@@ -435,7 +453,7 @@ byId('play-growth').addEventListener('click', () => {
     growthFrame = requestAnimationFrame(animateGrowth);
   }
 });
-window.addEventListener('resize', () => {
+observeResize(document.querySelector('.bayes-page'), () => {
   coinPlots.clear();
   renderSmallSample();
   renderCoin();

@@ -1,6 +1,5 @@
-import {fitBayesianOls, fitGaussianProcess, noiseSd, trueMean} from './gpr-math.mjs?v=3ee2bc8d6778';
-import {axisMath, math} from './math.mjs?v=3ee2bc8d6778';
-import {playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=3ee2bc8d6778';
+import {math} from './math.mjs?v=80707faa0a4e';
+import {createPlot, observeResize, playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=80707faa0a4e';
 
 const {d3, Plot} = window;
 const byId = suffix => document.getElementById('gpr-' + suffix);
@@ -9,62 +8,43 @@ const beta = byId('beta');
 const replications = byId('replications');
 const live = byId('live');
 const step = byId('step');
+const insight = byId('test-insight');
 const testSize = 25;
-const trainingSize = 50;
-const intervalZ = 1.959963984540054;
 const xDomain = [-4, 4];
-const xLabel = `Predictor ${math('x')} →`;
-const yLabel = `↑ Outcome ${math('y')}`;
+const xLabel = `Predictor ${math('x')}`;
+const yLabel = `Outcome ${math('y')}`;
 const styles = getComputedStyle(lab);
 const fittedColor = styles.getPropertyValue('--posterior').trim();
 const truthColor = styles.getPropertyValue('--evidence').trim();
 const ink = styles.getPropertyValue('--ink').trim();
 const format = d3.format('.2f');
-const predictorGrid = d3.range(-40, 41).map(i => i / 10);
-const random = d3.randomLcg(620603);
-const sampleX = d3.randomUniform.source(random)(...xDomain);
-const sampleError = d3.randomNormal.source(random)(0, noiseSd);
-const sample = size => Array.from({length: size}, () => ({x: sampleX(), error: sampleError()}));
-const testSample = sample(testSize);
-const trainingSets = Array.from({length: Number(replications.max)}, () => sample(trainingSize));
 const models = [
-  {id: 'ols', name: 'Bayesian OLS', fit: fitBayesianOls},
-  {id: 'gp', name: 'Gaussian Process Regression', fit: fitGaussianProcess}
+  {id: 'ols', name: 'Bayesian OLS'},
+  {id: 'gp', name: 'Gaussian Process Regression'}
 ];
-let test;
-let truth;
-let fittedBeta;
-let yDomain;
-let painters = [];
+const workerUrl = new URL('./gpr-worker.mjs', import.meta.url);
+workerUrl.search = new URL(import.meta.url).search;
+const worker = new Worker(workerUrl, {type: 'module'});
 
-let round = 1;
+let charts;
+let round = 0;
 let run;
+let painters = [];
+let revision = 0;
+let nextFit;
+let fitting = false;
 
-function evaluateModel({predict}) {
-  const predictions = predictorGrid.map(x => ({x, y: predict(x).mean}));
-  const scores = test.map(({x, y}) => {
-    const {mean, variance} = predict(x);
-    const error = y - mean;
-    return {squaredError: error ** 2, covered: Math.abs(error) <= intervalZ * Math.sqrt(variance)};
-  });
-  const squaredErrors = scores.map(score => score.squaredError);
-  const covered = scores.filter(score => score.covered).length;
-  const rmse = Math.sqrt(d3.mean(squaredErrors));
-  // Delta-method SE from the independent held-out squared errors.
-  const se = rmse === 0 ? 0 : d3.deviation(squaredErrors) / (2 * Math.sqrt(testSize) * rmse);
-  return {predictions, rmse, se, covered};
-}
-
-function draw({id, name, fits}) {
+function drawModel({id, name}, index) {
+  const {test, truth, yDomain, fits} = charts;
   const host = byId(id + '-test');
   const width = host.clientWidth;
   const height = 275;
-  const chart = Plot.plot({
+  const chart = createPlot(host, {
     ariaLabel: `${name} with ${testSize} fixed test points, the true mean and fitted means across replications`,
     width, height, marginLeft: 40, marginRight: 15, marginTop: 24, marginBottom: 45,
-    style: {background: 'transparent', fontFamily: 'inherit', fontSize: 12},
     x: {domain: xDomain, label: null},
     y: {domain: yDomain, grid: true, label: null},
+    xMath: xLabel, yMath: yLabel,
     marks: [
       Plot.ruleY([0], {stroke: '#87928a'}),
       Plot.lineY(truth, {x: 'x', y: 'y', stroke: truthColor, strokeWidth: 2.2}),
@@ -74,53 +54,37 @@ function draw({id, name, fits}) {
       })
     ]
   });
-  axisMath(chart, yLabel, {x: 4, width: width - 8});
-  axisMath(chart, xLabel, {x: 4, y: height - 22, width: width - 19, align: 'right'});
   host.replaceChildren(chart);
-  return replicateCurves(chart, fits.map(fit => fit.predictions), fittedColor);
+  return replicateCurves(chart, fits[index].map(fit => fit.predictions), fittedColor);
 }
 
-function report({id, fits}) {
+function draw() {
+  if (!lab.open || !charts) return;
+  painters = models.map(drawModel);
+  paintRound(round);
+}
+
+function report({id}, index) {
   const readout = byId(id + '-score');
   if (!round) {
     readout.textContent = 'Mean test RMSE —';
     return;
   }
-  const meanRmse = d3.mean(fits.slice(0, round), fit => fit.rmse);
-  const {rmse, se, covered} = fits[round - 1];
-  readout.textContent =
-    `Mean test RMSE ${format(meanRmse)} · Latest ${format(rmse)} ± ${format(se)} SE · Latest 95% interval coverage ${covered}/${testSize}`;
-}
-
-function render() {
-  if (!lab.open) return;
-  const trueBeta = beta.valueAsNumber;
-  if (trueBeta !== fittedBeta) {
-    const observe = ({x, error}) => ({x, y: trueMean(x, trueBeta) + error});
-    test = testSample.map(observe);
-    truth = predictorGrid.map(x => ({x, y: trueMean(x, trueBeta)}));
-    const training = trainingSets.map(sample => sample.map(observe));
-    for (const model of models) model.fits = training.map(data => evaluateModel(model.fit(data)));
-    const allPoints = [...test, ...truth, ...models.flatMap(model => model.fits.flatMap(fit => fit.predictions))];
-    const [min, max] = d3.extent(allPoints, point => point.y);
-    const padding = (max - min) * 0.05;
-    yDomain = [min - padding, max + padding];
-    fittedBeta = trueBeta;
-  }
-  byId('beta-value').value = format(trueBeta);
-  byId('replications-value').value = replications.value;
-  painters = models.map(draw);
-  paintRound(round);
+  const series = charts.fits[index];
+  const meanRmse = d3.mean(series.slice(0, round), fit => fit.rmse);
+  const {rmse, se, covered} = series[round - 1];
+  readout.innerHTML =
+    `<strong>Mean test RMSE: ${format(meanRmse)}</strong> · Latest ${format(rmse)} ± ${format(se)} SE · Latest 95% coverage ${covered}/${testSize}`;
 }
 
 function paintRound(count) {
   round = count;
-  const total = replications.valueAsNumber;
+  const total = charts.fits[0].length;
   for (const paint of painters) paint(round);
-  for (const model of models) report(model);
+  models.forEach(report);
   byId('count').value = `${round}/${total} replications`;
   step.disabled = round === total;
-  byId('test-insight').textContent = round === total
+  insight.textContent = round === total
     ? 'Mean test RMSE averages the error scores of the displayed fits. The spread of the curves shows how the fits vary across training samples.'
     : '';
 }
@@ -131,15 +95,57 @@ function stop() {
   live.textContent = 'Run live';
 }
 
+function requestFit() {
+  if (fitting || !nextFit) return;
+  fitting = true;
+  worker.postMessage(nextFit);
+  nextFit = undefined;
+}
+
+function scheduleFit() {
+  stop();
+  live.disabled = step.disabled = true;
+  const trueBeta = beta.valueAsNumber;
+  const total = replications.valueAsNumber;
+  byId('beta-value').value = format(trueBeta);
+  byId('replications-value').value = total;
+  byId('count').value = `0/${total} replications`;
+  insight.textContent = `Fitting both models across ${total} replications…`;
+  nextFit = {id: ++revision, beta: trueBeta, replications: total};
+  requestFit();
+}
+
+worker.onmessage = ({data}) => {
+  fitting = false;
+  if (data.id === revision) {
+    if (data.error) {
+      charts = undefined;
+      for (const {id} of models) {
+        byId(id + '-test').replaceChildren();
+        byId(id + '-score').replaceChildren();
+      }
+      insight.textContent = 'A replication could not be fitted. Try changing the settings or resetting.';
+    } else {
+      charts = data;
+      round = 0;
+      if (lab.open) draw();
+      stop();
+      live.disabled = charts.fits[0].length === 0;
+    }
+  }
+  requestFit();
+};
+worker.onerror = () => { insight.textContent = 'The simulation could not start. Try reloading the page.'; };
+
 live.addEventListener('click', () => {
   if (run) {
     stop();
     return;
   }
-  const total = replications.valueAsNumber;
+  const total = charts.fits[0].length;
   if (round === total) {
     round = 0;
-    render();
+    draw();
   }
   live.textContent = 'Stop';
   run = playRounds(total, replicationStepMs(total), paintRound, stop, round);
@@ -149,22 +155,19 @@ step.addEventListener('click', () => {
   stop();
 });
 byId('reset').addEventListener('click', () => {
-  round = 0;
   beta.value = beta.defaultValue;
   replications.value = replications.defaultValue;
-  stop();
-  render();
+  scheduleFit();
 });
-replications.addEventListener('input', () => {
-  round = 0;
-  stop();
-  render();
-});
-beta.addEventListener('input', render);
+for (const input of [beta, replications]) input.addEventListener('input', scheduleFit);
 lab.addEventListener('toggle', () => {
-  if (lab.open) render();
-  else stop();
+  if (!lab.open) stop();
+  else if (!fitting) {
+    if (charts) draw();
+    else scheduleFit();
+  }
 });
-window.addEventListener('resize', render);
-render();
-
+observeResize(lab, () => {
+  if (lab.open && charts && !fitting) draw();
+});
+if (lab.open) scheduleFit();

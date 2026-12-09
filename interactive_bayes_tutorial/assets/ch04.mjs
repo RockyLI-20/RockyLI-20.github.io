@@ -1,6 +1,6 @@
-import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=3ee2bc8d6778';
-import {math} from './math.mjs?v=3ee2bc8d6778';
-import {reducedMotion} from './tutorial-ui.mjs?v=3ee2bc8d6778';
+import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=80707faa0a4e';
+import {math} from './math.mjs?v=80707faa0a4e';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=80707faa0a4e';
 
 const {d3, Plot} = window;
 const element = name => document.getElementById('fed-' + name);
@@ -41,13 +41,13 @@ const signed = d3.format('+.3f');
 
 let worker;
 let runId = 0;
+let initialized = false;
 let ready = false;
 let pending = false;
 let running = false;
 let timer;
 let frame;
 let history = [];
-let chartWidth;
 let previews = [];
 let packets = [];
 let exchangeTimers = [];
@@ -162,11 +162,11 @@ function animateExchange(previous, current) {
   ];
 }
 
-function drawDigit(canvas, pixels, multiplier = 1) {
+function drawDigit(canvas, pixels) {
   const context = canvas.getContext('2d');
   const image = context.createImageData(canvas.width, canvas.height);
   for (let i = 0; i < pixels.length; i++) {
-    const pixel = 255 - pixels[i] * multiplier;
+    const pixel = 255 - pixels[i] * 255;
     image.data.set([pixel, pixel, pixel, 255], i * 4);
   }
   context.putImageData(image, 0, 0);
@@ -188,17 +188,10 @@ function drawPredictions(predictions) {
   });
 }
 
-function drawExamples(examples) {
-  document.querySelectorAll('.fed-examples canvas').forEach((canvas, index) => {
-    drawDigit(canvas, examples.subarray(index * 784, (index + 1) * 784));
-  });
-}
-
 function drawAccuracy() {
-  chartWidth = accuracyChart.clientWidth;
-  accuracyChart.replaceChildren(Plot.plot({
+  accuracyChart.replaceChildren(createPlot(accuracyChart, {
     ariaLabel: 'Accuracy on the shared MNIST test set by communication round',
-    width: Math.max(280, chartWidth),
+    width: Math.max(280, accuracyChart.clientWidth),
     height: 285,
     marginLeft: 54,
     x: {domain: [0, budget()], label: 'Communication round', ticks: 6},
@@ -246,10 +239,9 @@ function receive({data}) {
   history.push(data.metrics);
   if (data.type === 'ready') {
     ready = true;
-    drawExamples(data.examples);
     data.clientImages.forEach((pixels, index) => {
       const {canvas} = previews[index];
-      drawDigit(canvas, pixels, 255);
+      drawDigit(canvas, pixels);
       canvas.setAttribute('aria-label', `Input digit ${data.metrics.predictions[index].label}`);
     });
     status.textContent = 'Ready to train.';
@@ -321,18 +313,35 @@ function play() {
 
 live.addEventListener('click', play);
 step.addEventListener('click', requestRound);
-reset.addEventListener('click', configure);
+reset.addEventListener('click', () => {
+  for (const radio of [...clientOptions, ...radios]) radio.checked = radio.defaultChecked;
+  roundInput.value = roundLimits.initial;
+  configure();
+});
 roundInput.addEventListener('input', configure);
 for (const radio of [...clientOptions, ...radios]) radio.addEventListener('change', configure);
-new ResizeObserver(() => {
-  if (lab.open && accuracyChart.clientWidth !== chartWidth) queueRender();
-}).observe(accuracyChart);
+observeResize(accuracyChart, () => {
+  if (lab.open) queueRender();
+});
 
-function openLab() {
-  if (!lab.open) return;
-  lab.removeEventListener('toggle', openLab);
-  configure();
+function handleToggle() {
+  if (!lab.open) {
+    clearTimeout(timer);
+    clearExchange();
+    if (running) {
+      running = false;
+      status.textContent = pending ? 'Stopping after the current round…' : `Stopped at round ${latest()?.round ?? 0}.`;
+      updateButtons();
+    }
+    return;
+  }
+  if (!initialized) {
+    initialized = true;
+    configure();
+  } else {
+    queueRender();
+  }
 }
 
-lab.addEventListener('toggle', openLab);
-openLab();
+lab.addEventListener('toggle', handleToggle);
+if (lab.open) handleToggle();

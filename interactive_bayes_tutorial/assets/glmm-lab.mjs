@@ -1,4 +1,4 @@
-import {playRounds} from './tutorial-ui.mjs?v=3ee2bc8d6778';
+import {createPlot, observeResize, playRounds} from './tutorial-ui.mjs?v=80707faa0a4e';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -6,12 +6,12 @@ const styles = getComputedStyle(byId('glmm'));
 const trueColor = styles.getPropertyValue('--evidence').trim();
 const fittedColor = styles.getPropertyValue('--posterior').trim();
 const tau = byId('glmm-tau');
-const slope = byId('glmm-slope');
 const replications = byId('glmm-replications');
 const comparison = byId('glmm-comparison');
 const live = byId('glmm-live');
 const step = byId('glmm-step');
 const defaultSeed = 6206;
+const trueSlope = 1.0;
 const format = d3.format('.3~g');
 const labels = {glm: 'Poisson GLM', glmm: 'Poisson GLMM'};
 
@@ -32,10 +32,9 @@ function draw() {
   const points = round ? predictions : initial;
   for (const [model, name] of Object.entries(labels)) {
     const host = byId(`glmm-${model}-plot`);
-    host.replaceChildren(Plot.plot({
+    host.replaceChildren(createPlot(host, {
       ariaLabel: `${name}: true means and prediction averages and ranges after ${round} simulations for five groups`,
-      width: host.clientWidth, height: 225, marginLeft: 115, marginRight: 22, marginBottom: 46,
-      style: {background: 'transparent', fontFamily: 'inherit', fontSize: 12},
+      width: host.clientWidth, height: 225, marginLeft: 115, marginRight: 22, marginTop: 12, marginBottom: 46,
       x: {domain, nice: true, grid: true, ticks: 5, label: 'Mean count'},
       y: {domain: points.map(row => row.label), label: null},
       marks: [
@@ -89,12 +88,11 @@ function scheduleFit() {
   stop();
   live.disabled = step.disabled = true;
   byId('glmm-tau-value').value = tau.valueAsNumber.toFixed(2);
-  byId('glmm-slope-value').value = slope.valueAsNumber.toFixed(2);
   const total = replications.valueAsNumber;
   byId('glmm-replications-value').value = total;
   byId('glmm-count').value = `0/${total} replications`;
   comparison.textContent = total ? `Fitting both models across ${total} simulations…` : '';
-  nextFit = {id: ++revision, seed: defaultSeed, between: tau.valueAsNumber, slope: slope.valueAsNumber, replications: total};
+  nextFit = {id: ++revision, seed: defaultSeed, between: tau.valueAsNumber, slope: trueSlope, replications: total};
   requestFit();
 }
 
@@ -142,14 +140,12 @@ step.addEventListener('click', () => {
 });
 
 tau.addEventListener('input', scheduleFit);
-slope.addEventListener('input', scheduleFit);
 replications.addEventListener('input', scheduleFit);
 byId('glmm-reset').addEventListener('click', () => {
   tau.value = tau.defaultValue;
-  slope.value = slope.defaultValue;
   replications.value = replications.defaultValue;
   scheduleFit();
 });
-window.addEventListener('resize', draw);
+observeResize(byId('glmm'), draw);
 scheduleFit();
 

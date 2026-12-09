@@ -1,75 +1,99 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Prior and Posterior Distribution | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=3ee2bc8d6778"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 1. Prior and Posterior Distribution | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=80707faa0a4e"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 1</p>
   <h1>Prior, Likelihood and Posterior</h1>
   <noscript><p>Enable JavaScript to run the experiments.</p></noscript>
+
   <section class="bayes-small-sample" aria-labelledby="small-sample-title">
-    <h2 class="bayes-advanced-title" id="small-sample-title">Why do we need a Bayesian method? <span>(A small sample size example)</span></h2>
+    <h2 class="bayes-section-title" id="small-sample-title">Why do we need a Bayesian method? <span>(A small sample size example)</span></h2>
     <p>Toss a coin with an unknown probability <span data-tex="\theta">θ</span> of landing heads. Let <span data-tex="x">x</span> be the number of heads in <span data-tex="n">n</span> tosses.</p>
-    <div class="bayes-count-controls small-sample-controls">
-      <div class="bayes-range">
-        <span><label for="small-sample-x">Heads <span data-tex="(x)">(x)</span></label> <output id="small-sample-x-value" for="small-sample-x">5</output></span>
-        <input id="small-sample-x" type="range" min="0" max="10" value="5">
-      </div>
-      <div class="bayes-range">
-        <span><label for="small-sample-n">Tosses <span data-tex="(n)">(n)</span></label> <output id="small-sample-n-value" for="small-sample-n">5</output></span>
-        <input id="small-sample-n" type="range" min="1" max="10" value="5">
-      </div>
-      <button type="button" class="bayes-secondary" id="small-sample-extreme">Try extreme case (10/10)</button>
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><span data-tex="x\mid\theta\sim\operatorname{Binomial}(n,\theta)">x | θ ∼ Binomial(n, θ)</span> with prior <span data-tex="\theta\sim\operatorname{Beta}(5,5)">θ ∼ Beta(5, 5)</span>, giving posterior <span data-tex="\theta\mid x\sim\operatorname{Beta}(5+x,\,5+n-x)">θ | x ∼ Beta(5 + x, 5 + n − x)</span>.</p>
     </div>
-    <p class="bayes-reference">(Try all heads to see how the prior tempers an extreme small-sample estimate.)</p>
-    <div class="bayes-pair small-sample-charts">
-      <figure class="bayes-figure">
-        <h3 class="bayes-figure-title">Frequentist</h3>
-        <p class="small-sample-estimate"><output id="small-sample-mle" for="small-sample-x small-sample-n"></output></p>
-        <div id="small-sample-ci-plot"></div>
-        <figcaption id="small-sample-ci"></figcaption>
-      </figure>
-      <figure class="bayes-figure">
-        <h3 class="bayes-figure-title">Bayesian</h3>
-        <p class="small-sample-estimate">Posterior mean <output id="small-sample-mean" for="small-sample-x small-sample-n"></output> <span class="small-sample-comparison" id="small-sample-comparison"></span></p>
-        <div id="small-sample-density"></div>
-        <figcaption id="small-sample-hpd"></figcaption>
-        <ul class="bayes-legend" aria-label="Chart key">
-          <li class="bayes-key-prior"><span data-tex="\operatorname{Beta}(5,5)">Beta(5, 5)</span> prior</li>
-          <li class="bayes-key-posterior">Posterior</li>
-          <li class="bayes-key-likelihood">Relative likelihood (right axis)</li>
-          <li class="inference-key-hpd">95% HPD</li>
-        </ul>
-      </figure>
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <div class="bayes-controls-sticky">
+          <div class="bayes-range">
+            <span><label for="small-sample-x">Heads <span data-tex="(x)">(x)</span></label> <output id="small-sample-x-value" for="small-sample-x">5</output></span>
+            <input id="small-sample-x" type="range" min="0" max="10" value="5">
+          </div>
+          <div class="bayes-range">
+            <span><label for="small-sample-n">Tosses <span data-tex="(n)">(n)</span></label> <output id="small-sample-n-value" for="small-sample-n">5</output></span>
+            <input id="small-sample-n" type="range" min="1" max="10" value="5">
+          </div>
+          <button type="button" class="bayes-secondary" id="small-sample-extreme">Try extreme case (10/10)</button>
+          <div class="bayes-kpi">
+            <p><strong>Shrinkage toward prior</strong></p>
+            <p id="small-sample-kpi"></p>
+            <p class="bayes-reference">Try all heads to see how the prior tempers an extreme small-sample estimate.</p>
+          </div>
+          <div class="bayes-controls-reset">
+            <button type="button" class="bayes-quiet" id="small-sample-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="bayes-views">
+        <div class="bayes-pair small-sample-charts">
+          <figure class="bayes-figure bayes-card">
+            <h3 class="bayes-figure-title">Frequentist</h3>
+            <p class="small-sample-estimate"><output id="small-sample-mle" for="small-sample-x small-sample-n"></output></p>
+            <div id="small-sample-ci-plot"></div>
+            <figcaption id="small-sample-ci"></figcaption>
+          </figure>
+          <figure class="bayes-figure bayes-card">
+            <h3 class="bayes-figure-title">Bayesian</h3>
+            <p class="small-sample-estimate">Posterior mean <output id="small-sample-mean" for="small-sample-x small-sample-n"></output> <span class="small-sample-comparison" id="small-sample-comparison"></span></p>
+            <div id="small-sample-density"></div>
+            <figcaption id="small-sample-hpd"></figcaption>
+            <ul class="bayes-legend" aria-label="Chart key">
+              <li class="bayes-key-prior"><span data-tex="\operatorname{Beta}(5,5)">Beta(5, 5)</span> prior</li>
+              <li class="bayes-key-posterior">Posterior</li>
+              <li class="bayes-key-likelihood">Relative likelihood (right axis)</li>
+              <li class="inference-key-hpd">95% HPD</li>
+            </ul>
+          </figure>
+        </div>
+      </div>
     </div>
   </section>
 
-  <h2 class="bayes-advanced-title" id="coin-title">How the prior affects the posterior</h2>
+  <h2 class="bayes-section-title" id="coin-title">How the prior affects the posterior</h2>
+  <div class="bayes-model">
+    <h3>Model Specification</h3>
+    <p>Compare weak <span data-tex="\operatorname{Beta}(1,1)">Beta(1, 1)</span>, strong <span data-tex="\operatorname{Beta}(20,20)">Beta(20, 20)</span>, and custom <span data-tex="\operatorname{Beta}(\alpha,\beta)">Beta(α, β)</span> priors updated on the same coin tosses: <span data-tex="\theta\mid h,t\sim\operatorname{Beta}(\alpha+h,\beta+t)">θ | h, t ∼ Beta(α + h, β + t)</span>.</p>
+  </div>
   <section class="bayes-workbench" aria-labelledby="coin-title">
     <div class="bayes-controls">
-      <p>Toss a coin to compare three priors on the same data.</p>
-      <div class="bayes-toss-buttons">
-        <button type="button" class="bayes-action" data-toss="H">Add heads</button>
-        <button type="button" class="bayes-action" data-toss="T">Add tails</button>
-      </div>
-      <p class="bayes-mobile-means" id="mobile-means" aria-hidden="true"></p>
-      <div class="bayes-range">
-        <span><label for="coin-bias">Simulated chance of heads</label> <output id="coin-bias-value" for="coin-bias"></output></span>
-        <input id="coin-bias" type="range" min="0" max="1" step="0.01" value="0.5">
-      </div>
-      <div class="bayes-range">
-        <span><label for="simulate-count">Tosses to simulate</label> <output id="simulate-count-value" for="simulate-count">10</output></span>
-        <input id="simulate-count" type="range" min="1" max="100" value="10">
-      </div>
-      <button type="button" class="bayes-secondary" id="simulate">Simulate 10 tosses</button>
-      <div class="bayes-utility replication-actions">
-        <div class="bayes-range">
-          <span><label for="growth-limit">Target tosses</label> <output id="growth-limit-value" for="growth-limit">500</output></span>
-          <input id="growth-limit" type="range" min="50" max="500" step="10" value="500">
+      <div class="bayes-controls-sticky">
+        <p>Toss a coin to compare three priors on the same data.</p>
+        <div class="bayes-toss-buttons">
+          <button type="button" class="bayes-action" data-toss="H">Add heads</button>
+          <button type="button" class="bayes-action" data-toss="T">Add tails</button>
         </div>
-        <button type="button" class="bayes-action" id="play-growth">Run live</button>
-        <button type="button" class="bayes-secondary" id="growth-step">Step once</button>
-        <output id="growth-count" aria-live="off">0/500 tosses</output>
-      </div>
-      <div class="bayes-utility">
-        <button class="bayes-quiet" type="button" id="clear-tosses">Clear tosses</button>
-        <button class="bayes-quiet" type="button" id="reset-tosses">Reset example</button>
+        <p class="bayes-mobile-means" id="mobile-means" aria-hidden="true"></p>
+        <div class="bayes-range">
+          <span><label for="coin-bias">Simulated chance of heads</label> <output id="coin-bias-value" for="coin-bias"></output></span>
+          <input id="coin-bias" type="range" min="0" max="1" step="0.01" value="0.5">
+        </div>
+        <div class="bayes-range">
+          <span><label for="simulate-count">Tosses to simulate</label> <output id="simulate-count-value" for="simulate-count">10</output></span>
+          <input id="simulate-count" type="range" min="1" max="100" value="10">
+        </div>
+        <button type="button" class="bayes-secondary" id="simulate">Simulate 10 tosses</button>
+        <div class="bayes-utility replication-actions">
+          <div class="bayes-range">
+            <span><label for="growth-limit">Target tosses</label> <output id="growth-limit-value" for="growth-limit">500</output></span>
+            <input id="growth-limit" type="range" min="50" max="500" step="10" value="500">
+          </div>
+          <button type="button" class="bayes-action" id="play-growth">Run live</button>
+          <button type="button" class="bayes-secondary" id="growth-step">Step once</button>
+          <output id="growth-count" aria-live="off">0/500 tosses</output>
+        </div>
+        <div class="bayes-utility bayes-controls-reset">
+          <button class="bayes-quiet" type="button" id="clear-tosses">Clear tosses</button>
+          <button class="bayes-quiet" type="button" id="reset-tosses">Reset</button>
+        </div>
       </div>
     </div>
 
@@ -132,44 +156,59 @@
   <details class="bayes-advanced" id="objective">
     <summary>Compare different conjugate priors</summary>
     <div class="bayes-advanced-body">
-      <p>Compare the three posteriors for the same counts. Set heads or tails to zero to see when a posterior is improper.</p>
-      <div class="bayes-count-controls">
-        <div class="bayes-range">
-          <span><label for="objective-heads">Heads</label> <output id="objective-heads-value" for="objective-heads">5</output></span>
-          <input id="objective-heads" type="range" min="0" max="20" value="5">
-        </div>
-        <div class="bayes-range">
-          <span><label for="objective-tails">Tails</label> <output id="objective-tails-value" for="objective-tails">2</output></span>
-          <input id="objective-tails" type="range" min="0" max="20" value="2">
-        </div>
+      <p>Compare three standard non-informative priors on the same counts. Set heads or tails to zero to see when a posterior becomes improper.</p>
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p>Uniform <span data-tex="\operatorname{Beta}(1,1)">Beta(1, 1)</span>, Jeffreys <span data-tex="\operatorname{Beta}(0.5,0.5)">Beta(0.5, 0.5)</span>, and improper Haldane <span data-tex="\pi(\theta)\propto\theta^{-1}(1-\theta)^{-1}">π(θ) ∝ θ⁻¹(1 − θ)⁻¹</span>.</p>
       </div>
-      <p class="bayes-feedback">Total tosses <output id="objective-count" for="objective-heads objective-tails"><span data-tex="n=7">n = 7</span></output></p>
-      <table class="bayes-table">
-        <thead><tr><th scope="col">Prior</th><th scope="col">Posterior</th><th scope="col">Mean</th></tr></thead>
-        <tbody id="prior-summary"></tbody>
-      </table>
-      <label for="objective-prior">Prior to plot</label>
-      <select id="objective-prior">
-        <option value="uniform">Uniform</option>
-        <option value="jeffreys">Jeffreys</option>
-        <option value="haldane">Haldane · improper</option>
-      </select>
-      <div class="bayes-pair bayes-objective-charts">
-        <figure class="bayes-figure">
-          <h3 id="objective-title">Prior and posterior density</h3>
-          <ul class="bayes-legend" aria-label="Chart key">
-            <li class="bayes-key-prior" id="objective-prior-key">Prior density</li>
-            <li class="bayes-key-posterior" id="objective-posterior-key">Posterior density</li>
-            <li class="bayes-key-likelihood">Relative likelihood (right axis)</li>
-          </ul>
-          <div id="objective-plot"></div>
-          <figcaption id="objective-note"></figcaption>
-        </figure>
-        <figure class="bayes-figure" id="kernel-figure" hidden>
-          <h3>Haldane prior kernel</h3>
-          <div id="kernel-plot"></div>
-          <figcaption>The kernel <span data-tex="1/[\theta(1-\theta)]">1/[θ(1 − θ)]</span> diverges at both ends. The plotted window is 0.01–0.99.</figcaption>
-        </figure>
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
+            <div class="bayes-range">
+              <span><label for="objective-heads">Heads</label> <output id="objective-heads-value" for="objective-heads">5</output></span>
+              <input id="objective-heads" type="range" min="0" max="20" value="5">
+            </div>
+            <div class="bayes-range">
+              <span><label for="objective-tails">Tails</label> <output id="objective-tails-value" for="objective-tails">2</output></span>
+              <input id="objective-tails" type="range" min="0" max="20" value="2">
+            </div>
+            <label for="objective-prior">Prior to plot</label>
+            <select id="objective-prior">
+              <option value="uniform">Uniform</option>
+              <option value="jeffreys">Jeffreys</option>
+              <option value="haldane">Haldane · improper</option>
+            </select>
+            <div class="bayes-kpi">
+              <p><strong>Total tosses</strong> <output id="objective-count" for="objective-heads objective-tails"><span data-tex="n=7">n = 7</span></output></p>
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="objective-reset">Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="bayes-views">
+          <table class="bayes-table">
+            <thead><tr><th scope="col">Prior</th><th scope="col">Posterior</th><th scope="col">Mean</th></tr></thead>
+            <tbody id="prior-summary"></tbody>
+          </table>
+          <div class="bayes-pair bayes-objective-charts">
+            <figure class="bayes-figure bayes-card">
+              <h3 id="objective-title">Prior and posterior density</h3>
+              <ul class="bayes-legend" aria-label="Chart key">
+                <li class="bayes-key-prior" id="objective-prior-key">Prior density</li>
+                <li class="bayes-key-posterior" id="objective-posterior-key">Posterior density</li>
+                <li class="bayes-key-likelihood">Relative likelihood (right axis)</li>
+              </ul>
+              <div id="objective-plot"></div>
+              <figcaption id="objective-note"></figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card" id="kernel-figure" hidden>
+              <h3>Haldane prior kernel</h3>
+              <div id="kernel-plot"></div>
+              <figcaption>The kernel <span data-tex="1/[\theta(1-\theta)]">1/[θ(1 − θ)]</span> diverges at both ends. The plotted window is 0.01–0.99.</figcaption>
+            </figure>
+          </div>
+        </div>
       </div>
       <p class="bayes-reference">STAT 6206 Chapter 1, pp. 21–27.</p>
     </div>
@@ -178,25 +217,47 @@
   <details class="bayes-advanced" id="coordinates">
     <summary>The Same Prior Looks Different on Different Scales</summary>
     <div class="bayes-advanced-body">
-      <p>A uniform prior on the success probability <span data-tex="\theta">θ</span> looks completely flat.<br>But when we reparameterize it to the log-odds scale <span data-tex="\gamma=\log[\theta/(1-\theta)]">γ = log[θ / (1 − θ)]</span>, the same prior becomes a logistic density that peaks at <span data-tex="\theta=0.5">θ = 0.5</span>.</p>
-      <p>Drag the cutoff to see that the shaded probability is identical on both scales — only the visual shape changes.</p>
-      <div class="bayes-range bayes-short-range">
-        <span><label for="cutoff">Cutoff on <span data-tex="\theta">θ</span></label> <output id="cutoff-value" for="cutoff"></output></span>
-        <input id="cutoff" type="range" min="0.05" max="0.95" step="0.01" value="0.75">
+      <p>A uniform prior on the success probability <span data-tex="\theta">θ</span> looks completely flat. When reparameterized to the log-odds scale <span data-tex="\gamma=\log[\theta/(1-\theta)]">γ = log[θ / (1 − θ)]</span>, the same prior becomes a logistic density that peaks at <span data-tex="\theta=0.5">θ = 0.5</span>.</p>
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><span data-tex="\theta\sim\operatorname{Uniform}(0,1)">θ ∼ Uniform(0, 1)</span>, <span data-tex="\gamma=\log[\theta/(1-\theta)]">γ = log[θ/(1 − θ)]</span>, with Jacobian <span data-tex="p(\gamma)=|d\theta/d\gamma|=\theta(1-\theta)">p(γ) = |dθ/dγ| = θ(1 − θ)</span>.</p>
       </div>
-      <p id="coordinate-summary" class="bayes-feedback" role="status"></p>
-      <div class="bayes-pair">
-        <figure class="bayes-figure">
-          <h3>Probability scale</h3>
-          <div id="probability-plot"></div>
-        </figure>
-        <figure class="bayes-figure">
-          <h3>Log-odds scale</h3>
-          <div id="log-odds-plot"></div>
-        </figure>
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
+            <div class="bayes-range">
+              <span><label for="cutoff">Cutoff on <span data-tex="\theta">θ</span></label> <output id="cutoff-value" for="cutoff"></output></span>
+              <input id="cutoff" type="range" min="0.05" max="0.95" step="0.01" value="0.75">
+            </div>
+            <div class="bayes-kpi">
+              <p><strong>Same shaded probability</strong></p>
+              <p id="coordinate-summary" class="bayes-feedback" role="status"></p>
+              <p class="bayes-reference">Drag the cutoff to verify that probability mass is invariant while density shape changes.</p>
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="coordinates-reset">Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="bayes-views">
+          <div class="bayes-pair">
+            <figure class="bayes-figure bayes-card">
+              <h3>Probability scale</h3>
+              <div id="probability-plot"></div>
+            </figure>
+            <figure class="bayes-figure bayes-card">
+              <h3>Log-odds scale</h3>
+              <div id="log-odds-plot"></div>
+            </figure>
+          </div>
+        </div>
       </div>
-      <p class="bayes-takeaway"><strong>Key takeaway:</strong> There is no unique “non-informative” prior. A prior that looks uninformative on one scale may be informative on another.</p>
-      <p class="bayes-reference"><span data-tex="\gamma=\log[\theta/(1-\theta)]">γ = log[θ/(1 − θ)]</span> and <span data-tex="|d\theta/d\gamma|=\theta(1-\theta)">|dθ/dγ| = θ(1 − θ)</span>. The log-odds plot shows −8 to 8. The reported probability includes the area below −8. STAT 6206 Chapter 1, p. 21.</p>
+      <aside class="bayes-callout" aria-label="Key takeaway">
+        <div>
+          <p><strong>Key takeaway:</strong> There is no unique “non-informative” prior. A prior that looks uninformative on one scale may be informative on another.</p>
+        </div>
+      </aside>
+      <p class="bayes-reference">The log-odds plot shows −8 to 8. The reported probability includes the area below −8. STAT 6206 Chapter 1, p. 21.</p>
     </div>
   </details>
 
@@ -205,56 +266,52 @@
     <div class="bayes-advanced-body">
       <section class="bayes-model power-prior-intro" aria-labelledby="power-prior-intro-title">
         <h3 id="power-prior-intro-title">What is a power prior?</h3>
-        <p>A power prior is an established Bayesian tool for borrowing historical information in clinical trials. It raises the historical likelihood to a power
-          <span data-tex="a\in[0,1]">a ∈ [0, 1]</span> and multiplies it by the baseline prior.</p>
+        <p>A power prior borrows historical information in clinical trials by raising the historical likelihood to a power
+          <span data-tex="a\in[0,1]">a ∈ [0, 1]</span> and multiplying it by the baseline prior. With a <span data-tex="\operatorname{Beta}(1,1)">Beta(1, 1)</span> baseline prior, the posterior is <span data-tex="\operatorname{Beta}(11+24a,\,3+16a)">Beta(11 + 24a, 3 + 16a)</span>.</p>
         <div data-display data-tex="\pi_a(\theta\mid D_0)\propto L(\theta;D_0)^a\,\pi_0(\theta)">πₐ(θ | D₀) ∝ L(θ; D₀)ᵃ π₀(θ)</div>
         <p>Regulatory submissions have used historical controls to compare outcomes with single-arm trials. <a href="https://www.accessdata.fda.gov/drugsatfda_docs/nda/2017/Seife%20Production_2017_08_31.pdf#page=24">FDA review example</a> · <a href="https://www.fda.gov/media/190505/download#page=21">FDA draft guidance on Bayesian methods</a></p>
       </section>
 
-      <div class="bayes-pair power-prior-studies" aria-label="Fixed study data">
-        <section class="power-prior-study">
-          <h3>Historical study</h3>
-          <p><strong>60%</strong> <span>24 of 40 patients responded</span></p>
-        </section>
-        <section class="power-prior-study">
-          <h3>Current study</h3>
-          <p><strong>83%</strong> <span>10 of 12 patients responded</span></p>
-        </section>
-      </div>
-      <p>These example rates differ so you can see how borrowing affects the estimate. With a <span data-tex="\operatorname{Beta}(1,1)">Beta(1, 1)</span> baseline prior, the posterior is <span data-tex="\operatorname{Beta}(11+24a,\,3+16a)">Beta(11 + 24a, 3 + 16a)</span>.</p>
-
-      <div class="power-prior-controls">
-        <div>
-          <div class="bayes-range">
-            <span><label for="power-prior-discount">Historical discount <span data-tex="a">a</span></label> <output id="power-prior-discount-value" for="power-prior-discount">0.50</output></span>
-            <input id="power-prior-discount" type="range" min="0" max="1" step="0.05" value="0.5" aria-describedby="power-prior-endpoints">
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
+            <div class="bayes-range">
+              <span><label for="power-prior-discount">Historical discount <span data-tex="a">a</span></label> <output id="power-prior-discount-value" for="power-prior-discount">0.50</output></span>
+              <input id="power-prior-discount" type="range" min="0" max="1" step="0.05" value="0.5" aria-describedby="power-prior-endpoints">
+            </div>
+            <p class="power-prior-endpoints" id="power-prior-endpoints"><span>0 · No borrowing</span> <span>1 · Full borrowing</span></p>
+            <div class="bayes-kpi">
+              <p><strong>Equivalent historical sample <span data-tex="40a">40a</span></strong><br>
+                <output id="power-prior-borrowed" for="power-prior-discount">20 of 40 patients</output></p>
+              <p><strong>Historical study:</strong> 60% (24 of 40)</p>
+              <p><strong>Current study:</strong> 83% (10 of 12)</p>
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="power-prior-reset">Reset</button>
+            </div>
           </div>
-          <p class="power-prior-endpoints" id="power-prior-endpoints"><span>0 · No borrowing</span> <span>1 · Full borrowing</span></p>
         </div>
-        <p class="power-prior-borrowed">
-          <strong>Equivalent historical sample <span data-tex="40a">40a</span></strong>
-          <output id="power-prior-borrowed" for="power-prior-discount">20 of 40 patients</output>
-        </p>
+        <div class="bayes-views">
+          <figure class="bayes-figure bayes-card">
+            <h3>Posterior density</h3>
+            <ul class="bayes-legend" aria-label="Chart key">
+              <li>Posterior with selected discount</li>
+              <li class="power-prior-key-baseline">Posterior at <span data-tex="a=0">a = 0</span></li>
+              <li class="power-prior-key-estimate">Current study estimate (83%)</li>
+              <li class="inference-key-hpd">95% HPD interval</li>
+            </ul>
+            <div id="power-prior-plot"></div>
+            <figcaption class="power-prior-statistics">
+              <span><strong>Posterior</strong> <output id="power-prior-distribution" for="power-prior-discount">Beta(23, 11)</output></span>
+              <span><strong>Mean</strong> <output id="power-prior-mean" for="power-prior-discount">0.676</output></span>
+              <span><strong>95% HPD</strong> <output id="power-prior-hpd" for="power-prior-discount"></output></span>
+            </figcaption>
+          </figure>
+          <p id="power-prior-conclusion" class="bayes-feedback power-prior-conclusion" role="status"></p>
+        </div>
       </div>
 
-      <figure class="bayes-figure power-prior-figure">
-        <h3>Posterior density</h3>
-        <ul class="bayes-legend" aria-label="Chart key">
-          <li>Posterior with selected discount</li>
-          <li class="power-prior-key-baseline">Posterior at <span data-tex="a=0">a = 0</span></li>
-          <li class="power-prior-key-estimate">Current study estimate (83%)</li>
-          <li class="inference-key-hpd">95% HPD interval</li>
-        </ul>
-        <div id="power-prior-plot"></div>
-        <figcaption class="power-prior-statistics">
-          <span><strong>Posterior</strong> <output id="power-prior-distribution" for="power-prior-discount">Beta(23, 11)</output></span>
-          <span><strong>Mean</strong> <output id="power-prior-mean" for="power-prior-discount">0.676</output></span>
-          <span><strong>95% HPD</strong> <output id="power-prior-hpd" for="power-prior-discount"></output></span>
-        </figcaption>
-      </figure>
-      <p id="power-prior-conclusion" class="bayes-feedback power-prior-conclusion" role="status"></p>
-
-      <aside class="power-prior-notice" aria-label="Things to notice">
+      <aside class="bayes-callout" aria-label="Things to notice">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-6 3h6m-6-5v-1.5a5.5 5.5 0 1 1 6 0V16"/></svg>
         <div>
           <p><strong>Read the discount as sample weight.</strong> At <span data-tex="a=0.70">a = 0.70</span>, borrow the equivalent of 28 patients. A probability that the historical study applies would be a separate quantity.</p>
@@ -271,6 +328,6 @@
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
 <script src="assets/vendor/plot-0.6.19.min.js" defer></script>
-<script src="assets/ch01.mjs?v=3ee2bc8d6778" type="module"></script>
-<script src="assets/power-prior-lab.mjs?v=3ee2bc8d6778" type="module"></script>
+<script src="assets/ch01.mjs?v=80707faa0a4e" type="module"></script>
+<script src="assets/power-prior-lab.mjs?v=80707faa0a4e" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

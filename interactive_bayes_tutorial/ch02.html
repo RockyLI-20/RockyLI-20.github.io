@@ -1,57 +1,62 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 2. Bayesian Inference | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=3ee2bc8d6778"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page bayes-inference">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 2. Bayesian Inference | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=80707faa0a4e"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page bayes-inference">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 2</p>
   <h1>Bayesian Inference</h1>
   <p class="bayes-intro">Predict a new round of coin tosses, then check how well two regression models reproduce held-out data.</p>
   <noscript><p>Enable JavaScript to run the experiments.</p></noscript>
 
-  <h2 class="bayes-advanced-title" id="prediction-title">What will the next tosses look like?</h2>
+  <h2 class="bayes-section-title" id="prediction-title">What will the next tosses look like?</h2>
+  <div class="bayes-model">
+    <h3>Model Specification</h3>
+    <p>Observed counts <span data-tex="(h,t)">(h, t)</span> update <span data-tex="\theta\sim\operatorname{Beta}(\alpha,\beta)">θ ∼ Beta(α, β)</span> to <span data-tex="\theta\mid h,t\sim\operatorname{Beta}(\alpha+h,\beta+t)">θ | h, t ∼ Beta(α + h, β + t)</span>. The count of heads in <span data-tex="m">m</span> future tosses follows the <span data-tex="\operatorname{BetaBinomial}(m,\alpha+h,\beta+t)">BetaBinomial(m, α + h, β + t)</span> posterior predictive distribution.</p>
+  </div>
   <section class="bayes-workbench" aria-labelledby="prediction-title">
     <div class="bayes-controls">
-      <div class="inference-observed">
-        <div class="inference-count-heading">
-          <strong>Observed tosses</strong>
-          <output id="observed-total" for="observed-heads observed-tails"><span data-tex="n=17">n = 17</span></output>
-        </div>
-        <div class="inference-counts">
-          <div class="bayes-range">
-            <span><label for="observed-heads">Heads</label> <output id="observed-heads-value" for="observed-heads">14</output></span>
-            <input id="observed-heads" type="range" min="0" max="20" value="14">
+      <div class="bayes-controls-sticky">
+        <div class="inference-observed">
+          <div class="inference-count-heading">
+            <strong>Observed tosses</strong>
+            <output id="observed-total" for="observed-heads observed-tails"><span data-tex="n=17">n = 17</span></output>
           </div>
-          <div class="bayes-range">
-            <span><label for="observed-tails">Tails</label> <output id="observed-tails-value" for="observed-tails">3</output></span>
-            <input id="observed-tails" type="range" min="0" max="20" value="3">
+          <div class="inference-counts">
+            <div class="bayes-range">
+              <span><label for="observed-heads">Heads</label> <output id="observed-heads-value" for="observed-heads">14</output></span>
+              <input id="observed-heads" type="range" min="0" max="20" value="14">
+            </div>
+            <div class="bayes-range">
+              <span><label for="observed-tails">Tails</label> <output id="observed-tails-value" for="observed-tails">3</output></span>
+              <input id="observed-tails" type="range" min="0" max="20" value="3">
+            </div>
           </div>
         </div>
-        <p class="bayes-feedback" id="import-limit" hidden>Kept up to 20 heads and 20 tails from Chapter 1.</p>
-      </div>
-      <label for="prediction-prior">Prior for the coin</label>
-      <select id="prediction-prior" aria-describedby="prediction-prior-distribution">
-        <option value="uniform">Uniform</option>
-        <option value="jeffreys">Jeffreys</option>
-        <option value="strong">Strong</option>
-      </select>
-      <p class="prediction-prior-distribution" id="prediction-prior-distribution"></p>
-      <div class="bayes-range">
-        <span><label for="future">Future tosses</label> <output id="future-value" for="future">10</output></span>
-        <input id="future" type="range" min="1" max="60" value="10">
-      </div>
-      <div class="bayes-utility replication-actions">
+        <label for="prediction-prior">Prior for the coin</label>
+        <select id="prediction-prior" aria-describedby="prediction-prior-distribution">
+          <option value="uniform">Uniform</option>
+          <option value="jeffreys">Jeffreys</option>
+          <option value="strong">Strong</option>
+        </select>
+        <p class="prediction-prior-distribution" id="prediction-prior-distribution"></p>
         <div class="bayes-range">
-          <span><label for="prediction-replications">Replications</label> <output id="prediction-replications-value" for="prediction-replications">100</output></span>
-          <input id="prediction-replications" type="range" min="10" max="100" value="100">
+          <span><label for="future">Future tosses</label> <output id="future-value" for="future">10</output></span>
+          <input id="future" type="range" min="1" max="60" value="10">
         </div>
-        <button type="button" class="bayes-action" id="draw-prediction">Run live 100 future rounds</button>
-        <button type="button" class="bayes-secondary" id="prediction-step">Step once</button>
-        <p class="inference-round-size" id="round-size"><span id="round-tosses">10 tosses per round</span> · <output id="prediction-round-count" aria-live="off">0/100 replications</output></p>
-      </div>
-      <div class="bayes-utility">
-        <button type="button" class="bayes-quiet" id="reset-inference">Reset example</button>
+        <div class="bayes-utility replication-actions">
+          <div class="bayes-range">
+            <span><label for="prediction-replications">Replications</label> <output id="prediction-replications-value" for="prediction-replications">100</output></span>
+            <input id="prediction-replications" type="range" min="10" max="100" value="100">
+          </div>
+          <button type="button" class="bayes-action" id="draw-prediction">Run live</button>
+          <button type="button" class="bayes-secondary" id="prediction-step">Step once</button>
+          <p class="inference-round-size" id="round-size"><span id="round-tosses">10 tosses per round</span> · <output id="prediction-round-count" aria-live="off">0/100 replications</output></p>
+        </div>
+        <div class="bayes-controls-reset">
+          <button type="button" class="bayes-quiet" id="reset-inference">Reset</button>
+        </div>
       </div>
     </div>
     <div class="bayes-views">
       <div class="bayes-pair">
-        <figure class="bayes-figure inference-chart">
+        <figure class="bayes-figure bayes-card inference-chart">
           <h3>Inference for <span data-tex="\theta">θ</span></h3>
           <ul class="bayes-legend" aria-label="Chart key">
             <li class="bayes-key-prior">Prior density</li>
@@ -62,12 +67,12 @@
           <div id="interval-plot"></div>
           <figcaption id="interval-summary"></figcaption>
         </figure>
-        <figure class="bayes-figure inference-chart">
+        <figure class="bayes-figure bayes-card inference-chart">
           <h3>Predictions for future tosses</h3>
           <p>Drag across the bars or set the two endpoints.</p>
           <ul class="bayes-legend" aria-label="Prediction chart key">
             <li class="prediction-key-exact">Exact probability</li>
-            <li class="prediction-key-simulated">Simulated share of 100 rounds</li>
+            <li class="prediction-key-simulated">Simulated share</li>
           </ul>
           <div id="predictive-plot"></div>
           <figcaption>
@@ -93,105 +98,118 @@
   </section>
 
   <section id="model-check" aria-labelledby="check-title">
-    <h2 class="bayes-advanced-title" id="check-title">Posterior Predictive Checking</h2>
-    <p>Both models use the same 50 training observations. Each replication draws coefficients from the posterior and simulates outcomes at the same 25 held-out test points.</p>
-    <p class="check-specification">
-      <span><strong>Model specification:</strong>
-        <span data-tex="Y=x_1\beta_1+x_2\beta_2+\varepsilon">Y = x₁β₁ + x₂β₂ + ε</span>, where
-        <span data-tex="\varepsilon\sim N(0,1)">ε ∼ N(0, 1)</span>
-      </span>
-      <span><strong>Prior:</strong>
-        <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}N(0,2^2)">βⱼ ∼ N(0, 2²)</span>
-        for <span data-tex="j=1,2">j = 1, 2</span>.
-      </span>
-    </p>
-    <p>The true value of <span data-tex="\beta_1">β₁</span> is 1. Use the slider to control the true value of <span data-tex="\beta_2">β₂</span>.</p>
-    <div class="bayes-short-range">
-      <div class="bayes-range">
-        <span><label for="check-strength">True coefficient <span data-tex="\beta_2">β₂</span></label> <output id="check-strength-value" for="check-strength">2</output></span>
-        <input id="check-strength" type="range" min="0" max="3" step="0.1" value="2">
+    <h2 class="bayes-section-title" id="check-title">Posterior Predictive Checking</h2>
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><span data-tex="Y=x_1\beta_1+x_2\beta_2+\varepsilon">Y = x₁β₁ + x₂β₂ + ε</span>, where <span data-tex="\varepsilon\sim N(0,1)">ε ∼ N(0, 1)</span>, true <span data-tex="\beta_1=1">β₁ = 1</span>, and fitting priors <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}N(0,2^2)">βⱼ ∼ N(0, 2²)</span>. <span data-tex="n_{\mathrm{training}}=50,\quad n_{\mathrm{testing}}=25">n_training = 50, n_testing = 25</span>.</p>
+    </div>
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <div class="bayes-controls-sticky">
+          <div class="bayes-range">
+            <span><label for="check-strength">True coefficient <span data-tex="\beta_2">β₂</span></label> <output id="check-strength-value" for="check-strength">2</output></span>
+            <input id="check-strength" type="range" min="0" max="3" step="0.1" value="2">
+          </div>
+          <div class="bayes-utility replication-actions">
+            <div class="bayes-range">
+              <span><label for="check-rounds">Replications</label> <output id="check-rounds-value" for="check-rounds">30</output></span>
+              <input id="check-rounds" type="range" min="10" max="100" value="30">
+            </div>
+            <button type="button" class="bayes-action" id="resample-check">Run live</button>
+            <button type="button" class="bayes-secondary" id="check-step">Step once</button>
+            <output class="check-progress" id="check-progress" aria-live="off">0/30 replications</output>
+          </div>
+          <div class="bayes-kpi">
+            <p><strong>What to compare</strong></p>
+            <p>Check whether posterior predictive draws reproduce both the marginal outcome density and the mean trend across <span data-tex="x_2">x₂</span>.</p>
+          </div>
+          <div class="bayes-controls-reset">
+            <button type="button" class="bayes-quiet" id="check-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="bayes-views">
+        <ul class="bayes-legend" aria-label="Chart key">
+          <li class="glm-key-observed">Observed test points (trend plot)</li>
+          <li class="check-key-observed">Observed summary</li>
+          <li class="check-key-replicated">Replicated test data</li>
+        </ul>
+        <h3>Outcome density</h3>
+        <div class="bayes-pair check-charts">
+          <figure class="bayes-figure bayes-card">
+            <h3 class="bayes-figure-title">True model: <span data-tex="\boldsymbol{y=x_1\beta_1+x_2\beta_2+\varepsilon}">y = x₁β₁ + x₂β₂ + ε</span></h3>
+            <div id="check-full-plot"></div>
+            <figcaption id="check-full-plot-score"></figcaption>
+          </figure>
+          <figure class="bayes-figure bayes-card">
+            <h3 class="bayes-figure-title">Alternative model: <span data-tex="\boldsymbol{y=x_1\beta_1+\varepsilon}">y = x₁β₁ + ε</span></h3>
+            <div id="check-reduced-plot"></div>
+            <figcaption id="check-reduced-plot-score"></figcaption>
+          </figure>
+        </div>
+        <h3 class="check-trend-title">Trend by <span data-tex="x_2">x₂</span></h3>
+        <div class="bayes-pair check-charts">
+          <figure class="bayes-figure bayes-card">
+            <h3 class="bayes-figure-title">True model</h3>
+            <div id="check-full-trend"></div>
+            <figcaption id="check-full-trend-score"></figcaption>
+          </figure>
+          <figure class="bayes-figure bayes-card">
+            <h3 class="bayes-figure-title">Alternative model</h3>
+            <div id="check-reduced-trend"></div>
+            <figcaption id="check-reduced-trend-score"></figcaption>
+          </figure>
+        </div>
       </div>
     </div>
-    <div class="bayes-utility replication-actions">
-      <div class="bayes-range">
-        <span><label for="check-rounds">Replications</label> <output id="check-rounds-value" for="check-rounds">30</output></span>
-        <input id="check-rounds" type="range" min="10" max="100" value="30">
-      </div>
-      <button type="button" class="bayes-action" id="resample-check">Run live</button>
-      <button type="button" class="bayes-secondary" id="check-step">Step once</button>
-      <output class="check-progress" id="check-progress" aria-live="off">0/30 replications</output>
-    </div>
-    <ul class="bayes-legend" aria-label="Chart key">
-      <li class="glm-key-observed">Observed test points</li>
-      <li class="check-key-observed">Observed summary</li>
-      <li class="check-key-replicated">Replicated test data</li>
-    </ul>
-    <h3>Outcome density</h3>
-    <div class="bayes-pair check-charts">
-      <figure class="bayes-figure">
-        <h3 class="bayes-figure-title">True model: <span data-tex="\boldsymbol{y=x_1\beta_1+x_2\beta_2+\varepsilon}">y = x₁β₁ + x₂β₂ + ε</span></h3>
-        <div id="check-full-plot"></div>
-        <figcaption id="check-full-plot-score"></figcaption>
-      </figure>
-      <figure class="bayes-figure">
-        <h3 class="bayes-figure-title">Alternative model: <span data-tex="\boldsymbol{y=x_1\beta_1+\varepsilon}">y = x₁β₁ + ε</span></h3>
-        <div id="check-reduced-plot"></div>
-        <figcaption id="check-reduced-plot-score"></figcaption>
-      </figure>
-    </div>
-    <h3 class="check-trend-title">Trend by <span data-tex="x_2">x₂</span></h3>
-    <div class="bayes-pair check-charts">
-      <figure class="bayes-figure">
-        <h3 class="bayes-figure-title">True model</h3>
-        <div id="check-full-trend"></div>
-        <figcaption id="check-full-trend-score"></figcaption>
-      </figure>
-      <figure class="bayes-figure">
-        <h3 class="bayes-figure-title">Alternative model</h3>
-        <div id="check-reduced-trend"></div>
-        <figcaption id="check-reduced-trend-score"></figcaption>
-      </figure>
-    </div>
-    <p class="bayes-reference">Dots on the density plots mark observed outcomes along the horizontal axis. Trend lines average outcomes in five groups of five ordered by <span data-tex="x_2">x₂</span>.</p>
+    <p class="bayes-reference">Dots on the trend plots mark the 25 observed test outcomes. Trend lines average outcomes in five groups of five ordered by <span data-tex="x_2">x₂</span>.</p>
   </section>
 
   <section id="mh-lab" aria-labelledby="mh-title">
-    <h2 class="bayes-advanced-title" id="mh-title">Explore Metropolis–Hastings</h2>
-    <div class="bayes-advanced-body">
-      <p>Compare how far chains travel, how often they move, and how much information their draws carry.</p>
-      <div class="mh-controls">
-        <label>Target distribution
-          <select id="mh-distribution">
-            <option value="normal">1 · Standard Normal</option>
-            <option value="mixture" selected>2 · Two peaks</option>
-            <option value="banana">3 · Banana-shaped</option>
-            <option value="correlated">4 · Correlated Normal (ρ = 0.95)</option>
-          </select>
-        </label>
-        <label>Chains per setting
-          <select id="mh-chain-count"><option>2</option><option>3</option><option>4</option></select>
-        </label>
-        <label id="mh-coordinate-label" hidden>Coordinate for traces, ESS, ACF, and density
-          <select id="mh-coordinate"><option value="0">X</option><option value="1">Y</option></select>
-        </label>
-        <label class="mh-toggle"><input type="checkbox" id="mh-compare" checked> Compare two settings</label>
-      </div>
-      <p class="mh-target-note" id="mh-target-note"></p>
-      <div class="bayes-utility replication-actions">
-        <button class="bayes-action" type="button" id="mh-live">Run live</button>
-        <button class="bayes-secondary" type="button" id="mh-run">Simulate next 200 rounds</button>
-        <output id="mh-count" aria-live="off">0/2,000 rounds per chain</output>
-        <button class="bayes-quiet" type="button" id="mh-reset">Reset</button>
-      </div>
-      <p class="bayes-feedback" id="mh-live-status" role="status" hidden></p>
-      <div id="mh-settings" class="mh-settings"></div>
-      <details class="bayes-explanation mh-notes">
-        <summary>How to read the diagnostics</summary>
-        <p>A symmetric Normal proposal gives acceptance probability <span data-tex="\min\!\left(1,\frac{\operatorname{target}(\text{proposal})}{\operatorname{target}(\text{current})}\right)">min(1, target(proposal) / target(current))</span>. A rejected step repeats the current state. Small steps can give high acceptance and highly correlated draws. Large steps can trigger frequent rejections.</p>
-        <p>ACF measures dependence at each lag. ESS here is a per-chain estimate using the initial positive pairs of autocorrelations through lag 40, on up to 1,000 states. It appears after 20 steps. Read it alongside the traces and whether each chain explores both sides of a two-peak target. Long traces keep the first and last states and show the highest and lowest values in each group of nearby iterations. The live density estimates use each chain’s latest 200 draws with a fixed Gaussian kernel bandwidth of 0.3.</p>
-        <p>Changing proposal SD during a run layers together results from two proposal widths. Reset chains to compare settings from the same starting states. STAT 6206 Chapter 2, pp. 7–11. <a href="https://mc-stan.org/docs/reference-manual/analysis.html#effective-sample-size.section">Stan reference on effective sample size</a>.</p>
-      </details>
+    <h2 class="bayes-section-title" id="mh-title">Explore Metropolis–Hastings</h2>
+    <p>Compare how far chains travel, how often they move, and how much information their draws carry.</p>
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p>Each chain proposes a symmetric Normal random-walk move <span data-tex="\theta^*\sim\mathcal{N}(\theta^{(t)},\sigma_{\mathrm{prop}}^2 I)">θ* ∼ N(θ^(t), σ_prop² I)</span> and accepts it with probability <span data-tex="\min\!\left(1,\frac{p(\theta^*)}{p(\theta^{(t)})}\right)">min(1, p(θ*)/p(θ^(t)))</span>. Compare mixing across 1D and 2D target distributions.</p>
     </div>
+    <div class="bayes-workbench--wide">
+      <div class="bayes-controls">
+        <div class="mh-controls">
+          <label>Target distribution
+            <select id="mh-distribution">
+              <option value="normal">1 · Standard Normal</option>
+              <option value="mixture" selected>2 · Two peaks</option>
+              <option value="banana">3 · Banana-shaped</option>
+              <option value="correlated">4 · Correlated Normal (ρ = 0.95)</option>
+            </select>
+          </label>
+          <label>Chains per setting
+            <select id="mh-chain-count"><option>2</option><option>3</option><option>4</option></select>
+          </label>
+          <label id="mh-coordinate-label" hidden>Coordinate for traces, ESS, ACF, and density
+            <select id="mh-coordinate"><option value="0">X</option><option value="1">Y</option></select>
+          </label>
+          <label class="mh-toggle"><input type="checkbox" id="mh-compare" checked> Compare two settings</label>
+        </div>
+        <p class="mh-target-note" id="mh-target-note"></p>
+        <div class="bayes-utility replication-actions">
+          <button class="bayes-action" type="button" id="mh-live">Run live</button>
+          <button class="bayes-secondary" type="button" id="mh-run">Simulate next 200 rounds</button>
+          <output id="mh-count" aria-live="off">0/2,000 rounds per chain</output>
+          <button class="bayes-quiet" type="button" id="mh-reset">Reset</button>
+        </div>
+        <p class="bayes-feedback" id="mh-live-status" role="status" hidden></p>
+      </div>
+      <div class="bayes-views">
+        <div id="mh-settings" class="mh-settings"></div>
+      </div>
+    </div>
+    <details class="bayes-explanation mh-notes">
+      <summary>How to read the diagnostics</summary>
+      <p>A symmetric Normal proposal gives acceptance probability <span data-tex="\min\!\left(1,\frac{\operatorname{target}(\text{proposal})}{\operatorname{target}(\text{current})}\right)">min(1, target(proposal) / target(current))</span>. A rejected step repeats the current state. Small steps can give high acceptance and highly correlated draws. Large steps can trigger frequent rejections.</p>
+      <p>The ACF chart tracks each chain’s rolling 100-step lag-1 autocorrelation across iterations (dashed line at 0.8 marks slow mixing). ESS here is a per-chain estimate using the initial positive pairs of autocorrelations through lag 40, on up to 1,000 states. It appears after 20 steps. Read it alongside the traces and whether each chain explores both sides of a two-peak target. Long traces keep the first and last states and show the highest and lowest values in each group of nearby iterations. The live density estimates use each chain’s latest 200 draws with a fixed Gaussian kernel bandwidth of 0.3.</p>
+      <p>Changing proposal SD during a run layers together results from two proposal widths. Reset chains to compare settings from the same starting states. STAT 6206 Chapter 2, pp. 7–11. <a href="https://mc-stan.org/docs/reference-manual/analysis.html#effective-sample-size.section">Stan reference on effective sample size</a>.</p>
+    </details>
   </section>
 
   <template id="mh-setting-template">
@@ -224,7 +242,8 @@
           <div data-mh="trace"></div>
         </figure>
         <figure class="bayes-figure">
-          <h4>Autocorrelation (ACF)</h4>
+          <h4>Autocorrelation (lag-1 ACF)</h4>
+          <p>Rolling 100-step lag-1 correlation across iterations.</p>
           <div data-mh="acf"></div>
         </figure>
         <figure class="bayes-figure">
@@ -244,78 +263,82 @@
   <h2 class="bayes-advanced-title">Explore further</h2>
   <details class="bayes-advanced" id="factor-lab">
     <summary>Model comparison through Bayes Factor (BF)</summary>
-    <div class="bayes-advanced-body bf-lab">
-      <div class="bf-models bf-definitions">
-        <div><strong>Null model (<span data-tex="M_0">M0</span>):</strong><span><span data-tex="\boldsymbol{\theta=0.5}">θ = 0.5</span></span></div>
-        <div><strong>Alternative model (<span data-tex="M_1">M1</span>):</strong><span><span data-tex="\boldsymbol{\theta\sim\operatorname{Beta}(\alpha,\beta)}">θ ∼ Beta(α, β)</span>, where <span data-tex="\boldsymbol{\alpha=\beta}">α = β</span></span></div>
+    <div class="bayes-advanced-body">
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>Null model (<span data-tex="M_0">M0</span>):</strong> <span data-tex="\theta=0.5">θ = 0.5</span> · <strong>Alternative model (<span data-tex="M_1">M1</span>):</strong> <span data-tex="\theta\sim\operatorname{Beta}(\alpha,\beta)">θ ∼ Beta(α, β)</span> with <span data-tex="\alpha=\beta">α = β</span>.</p>
+        <div data-display data-tex="\frac{p(M_1\mid Y)}{p(M_0\mid Y)}=\underbrace{\frac{p(Y\mid M_1)}{p(Y\mid M_0)}}_{\text{Bayes factor}}\times\underbrace{\frac{p(M_1)}{p(M_0)}}_{\text{Prior odds}}">Posterior odds = Bayes factor × prior odds.</div>
       </div>
-      <h3 class="bf-heading">How it works</h3>
-      <div class="bf-formula" data-display data-tex="\frac{p(M_1\mid Y)}{p(M_0\mid Y)}=\underbrace{\frac{p(Y\mid M_1)}{p(Y\mid M_0)}}_{\text{Bayes factor}}\times\underbrace{\frac{p(M_1)}{p(M_0)}}_{\text{Prior odds}}">Posterior odds = Bayes factor × prior odds.</div>
-      <div class="bf-controls">
-        <div>
-          <div class="inference-count-heading">
-            <strong>Observed tosses</strong>
-            <output id="factor-total" for="factor-heads factor-tails"><span data-tex="n=12">n = 12</span></output>
-          </div>
-          <div class="inference-counts">
-            <div class="bayes-range">
-              <span><label for="factor-heads">Heads</label> <output id="factor-heads-value" for="factor-heads">10</output></span>
-              <input id="factor-heads" type="range" min="0" max="20" value="10">
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
+            <div class="inference-count-heading">
+              <strong>Observed tosses</strong>
+              <output id="factor-total" for="factor-heads factor-tails"><span data-tex="n=12">n = 12</span></output>
             </div>
-            <div class="bayes-range">
-              <span><label for="factor-tails">Tails</label> <output id="factor-tails-value" for="factor-tails">2</output></span>
-              <input id="factor-tails" type="range" min="0" max="20" value="2">
-            </div>
-          </div>
-        </div>
-        <div>
-          <div class="bayes-range">
-            <span><label for="model-prob">Prior probability of <span data-tex="M_1">M₁</span></label> <output id="model-prob-value" for="model-prob">50%</output></span>
-            <input id="model-prob" type="range" min="5" max="95" value="50">
-          </div>
-          <div class="bayes-range">
-            <span><label for="factor-shape">Beta shape under <span data-tex="M_1\ (\alpha=\beta)">M₁ (α = β)</span></label> <output id="factor-shape-value" for="factor-shape">1</output></span>
-            <input id="factor-shape" type="range" min="0.5" max="20" step="0.5" value="1">
-          </div>
-        </div>
-      </div>
-      <div class="bf-results">
-        <p>Posterior probabilities</p>
-        <div class="bf-models">
-          <section class="bf-model bf-null">
-            <h4>Null model (<span data-tex="M_0">M0</span>)</h4>
-            <div class="bf-reading">
-              <div>
-                <meter id="factor-bar-null" min="0" max="1" aria-label="Posterior probability of the null model"></meter>
-                <div class="bf-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+            <div class="inference-counts">
+              <div class="bayes-range">
+                <span><label for="factor-heads">Heads</label> <output id="factor-heads-value" for="factor-heads">10</output></span>
+                <input id="factor-heads" type="range" min="0" max="20" value="10">
               </div>
-              <output id="factor-null"></output>
-            </div>
-          </section>
-          <section class="bf-model bf-alternative">
-            <h4>Alternative model (<span data-tex="M_1">M1</span>)</h4>
-            <div class="bf-reading">
-              <div>
-                <meter id="factor-bar-alternative" min="0" max="1" aria-label="Posterior probability of the alternative model"></meter>
-                <div class="bf-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+              <div class="bayes-range">
+                <span><label for="factor-tails">Tails</label> <output id="factor-tails-value" for="factor-tails">2</output></span>
+                <input id="factor-tails" type="range" min="0" max="20" value="2">
               </div>
-              <output id="factor-alternative"></output>
             </div>
-          </section>
+            <div class="bayes-range">
+              <span><label for="model-prob">Prior probability of <span data-tex="M_1">M₁</span></label> <output id="model-prob-value" for="model-prob">50%</output></span>
+              <input id="model-prob" type="range" min="5" max="95" value="50">
+            </div>
+            <div class="bayes-range">
+              <span><label for="factor-shape">Beta shape under <span data-tex="M_1\ (\alpha=\beta)">M₁ (α = β)</span></label> <output id="factor-shape-value" for="factor-shape">1</output></span>
+              <input id="factor-shape" type="range" min="0.5" max="20" step="0.5" value="1">
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="factor-reset">Reset</button>
+            </div>
+          </div>
         </div>
-        <p class="bf-summary" id="factor-summary" role="status"></p>
+        <div class="bayes-views">
+          <div class="bf-results">
+            <p>Posterior probabilities</p>
+            <div class="bf-models">
+              <section class="bf-model bf-null">
+                <h4>Null model (<span data-tex="M_0">M0</span>)</h4>
+                <div class="bf-reading">
+                  <div>
+                    <meter id="factor-bar-null" min="0" max="1" aria-label="Posterior probability of the null model"></meter>
+                    <div class="bf-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+                  </div>
+                  <output id="factor-null"></output>
+                </div>
+              </section>
+              <section class="bf-model bf-alternative">
+                <h4>Alternative model (<span data-tex="M_1">M1</span>)</h4>
+                <div class="bf-reading">
+                  <div>
+                    <meter id="factor-bar-alternative" min="0" max="1" aria-label="Posterior probability of the alternative model"></meter>
+                    <div class="bf-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+                  </div>
+                  <output id="factor-alternative"></output>
+                </div>
+              </section>
+            </div>
+            <p class="bf-summary" id="factor-summary" role="status"></p>
+          </div>
+          <table class="bayes-table bf-criterion">
+            <caption>Model selection criterion</caption>
+            <thead><tr><th scope="col"><span data-tex="B_{10}">B10</span></th><th scope="col"><span data-tex="2\log B_{10}">2 log B10</span></th><th scope="col">Evidence against <span data-tex="H_0">H0</span> (<span data-tex="M_0">M0</span>)</th></tr></thead>
+            <tbody>
+              <tr><td><span data-tex="&lt;1">&lt; 1</span></td><td><span data-tex="&lt;0">&lt; 0</span></td><td>Negative (supports <span data-tex="H_0">H0</span> (<span data-tex="M_0">M0</span>))</td></tr>
+              <tr><td>1 to 3</td><td>0 to 2</td><td>Not worth more than a bare mention</td></tr>
+              <tr><td>3 to 20</td><td>2 to 6</td><td>Positive (supports <span data-tex="H_1">H1</span> (<span data-tex="M_1">M1</span>))</td></tr>
+              <tr><td>20 to 150</td><td>6 to 10</td><td>Strong</td></tr>
+              <tr><td><span data-tex="&gt;150">&gt; 150</span></td><td><span data-tex="&gt;10">&gt; 10</span></td><td>Decisive</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <table class="bayes-table bf-criterion">
-        <caption>Model selection criterion</caption>
-        <thead><tr><th scope="col"><span data-tex="B_{10}">B10</span></th><th scope="col"><span data-tex="2\log B_{10}">2 log B10</span></th><th scope="col">Evidence against <span data-tex="H_0">H0</span> (<span data-tex="M_0">M0</span>)</th></tr></thead>
-        <tbody>
-          <tr><td><span data-tex="&lt;1">&lt; 1</span></td><td><span data-tex="&lt;0">&lt; 0</span></td><td>Negative (supports <span data-tex="H_0">H0</span> (<span data-tex="M_0">M0</span>))</td></tr>
-          <tr><td>1 to 3</td><td>0 to 2</td><td>Not worth more than a bare mention</td></tr>
-          <tr><td>3 to 20</td><td>2 to 6</td><td>Positive (supports <span data-tex="H_1">H1</span> (<span data-tex="M_1">M1</span>))</td></tr>
-          <tr><td>20 to 150</td><td>6 to 10</td><td>Strong</td></tr>
-          <tr><td><span data-tex="&gt;150">&gt; 150</span></td><td><span data-tex="&gt;10">&gt; 10</span></td><td>Decisive</td></tr>
-        </tbody>
-      </table>
       <p class="bayes-reference">The <span data-tex="2\log B_{10}">2 log B10</span> thresholds are rounded. STAT 6206 Chapter 2, pp. 29–36.</p>
     </div>
   </details>
@@ -323,94 +346,104 @@
   <details class="bayes-advanced" id="criteria-lab">
     <summary>Model selection by AIC, BIC and DIC</summary>
     <div class="bayes-advanced-body">
-      <div class="criteria-specification">
-        <h3 class="criteria-heading">Model specification:</h3>
-        <span class="criteria-equation" data-tex="y=\sum_{i=1}^{p}x_i\beta_i+\varepsilon,\quad\text{where }\varepsilon\sim N(0,1)">y = Σ(i = 1 to p) xᵢβᵢ + ε, where ε ∼ N(0, 1)</span>
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><span data-tex="y=\sum_{i=1}^{p}x_i\beta_i+\varepsilon,\quad\varepsilon\sim N(0,1)">y = Σ xᵢβᵢ + ε, ε ∼ N(0, 1)</span>, comparing <span data-tex="M_0:\ y=\sum_{i=1}^{p-1}x_i\beta_i+\varepsilon">M₀</span> against <span data-tex="M_1:\ y=\sum_{i=1}^{p}x_i\beta_i+\varepsilon">M₁</span>. True <span data-tex="\beta_1=\dots=\beta_{p-1}=0.5">β₁ = … = β_{p−1} = 0.5</span>; the strength slider controls <span data-tex="\beta_p">β_p</span>.</p>
       </div>
-      <div class="criteria-equation criteria-models">
-        <span data-tex="M_0:\ y=\sum_{i=1}^{p-1}x_i\beta_i+\varepsilon">M₀: y = Σ(i = 1 to p − 1) xᵢβᵢ + ε</span>
-        <span data-tex="M_1:\ y=\sum_{i=1}^{p}x_i\beta_i+\varepsilon">M₁: y = Σ(i = 1 to p) xᵢβᵢ + ε</span>
-      </div>
-      <p>The true coefficients <span data-tex="\beta_1">β1</span> through <span data-tex="\beta_{p-1}">βp−1</span> are all 0.5. The strength slider controls <span data-tex="\beta_p">βp</span>.</p>
-      <div class="criteria-controls">
-        <div class="bayes-range">
-          <span><label for="criteria-p">Number of predictors</label> <output id="criteria-p-value" for="criteria-p">3</output></span>
-          <input id="criteria-p" type="range" min="1" max="10" value="3">
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
+            <div class="bayes-range">
+              <span><label for="criteria-p">Number of predictors</label> <output id="criteria-p-value" for="criteria-p">3</output></span>
+              <input id="criteria-p" type="range" min="1" max="10" value="3">
+            </div>
+            <div class="bayes-range">
+              <span><label for="criteria-n">Sample size <span data-tex="n">n</span></label> <output id="criteria-n-value" for="criteria-n">30</output></span>
+              <input id="criteria-n" type="range" min="5" max="100" value="30">
+            </div>
+            <div class="bayes-range">
+              <span><label for="criteria-strength">Strength of <span data-tex="x_p">xₚ</span></label> <output id="criteria-strength-value" for="criteria-strength">0</output></span>
+              <input id="criteria-strength" type="range" min="0" max="2" step="0.1" value="0">
+            </div>
+            <div class="bayes-range">
+              <span><label for="criteria-sd">Prior SD (DIC)</label> <output id="criteria-sd-value" for="criteria-sd">1</output></span>
+              <input id="criteria-sd" type="range" min="0.1" max="5" step="0.1" value="1">
+            </div>
+            <div class="bayes-kpi">
+              <p class="bayes-feedback" id="criteria-insight" role="status"></p>
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="criteria-reset">Reset</button>
+            </div>
+          </div>
         </div>
-        <div class="bayes-range">
-          <span><label for="criteria-n">Sample size <span data-tex="n">n</span></label> <output id="criteria-n-value" for="criteria-n">30</output></span>
-          <input id="criteria-n" type="range" min="5" max="100" value="30">
-        </div>
-        <div class="bayes-range">
-          <span><label for="criteria-strength">Strength of <span data-tex="x_p">xₚ</span></label> <output id="criteria-strength-value" for="criteria-strength">0</output></span>
-          <input id="criteria-strength" type="range" min="0" max="2" step="0.1" value="0">
-        </div>
-        <div class="bayes-range">
-          <span><label for="criteria-sd">Prior SD (DIC)</label> <output id="criteria-sd-value" for="criteria-sd">1</output></span>
-          <input id="criteria-sd" type="range" min="0.1" max="5" step="0.1" value="1">
+        <div class="bayes-views">
+          <div class="bayes-pair criteria-charts">
+            <figure class="bayes-figure bayes-card">
+              <h3>Scores by model</h3>
+              <div id="criteria-plot"></div>
+            </figure>
+            <figure class="bayes-figure bayes-card">
+              <h3>Penalty strength for <span data-tex="M_1">M₁</span></h3>
+              <div id="criteria-penalties"></div>
+            </figure>
+          </div>
+          <div class="criteria-table-scroll" role="region" aria-label="Model selection scores" tabindex="0">
+            <table class="bayes-table criteria-results">
+              <thead><tr><th scope="col">Model</th><th scope="col">Predictors</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">DIC</th><th scope="col"><span data-tex="p_D">pD</span></th></tr></thead>
+              <tbody id="criteria-table"></tbody>
+            </table>
+          </div>
+          <p class="bayes-reference" id="criteria-rank-note" hidden>AIC and BIC scores require a full-rank fit in this exercise. A dash marks models with more predictors than observations. The penalty chart still shows all three penalty formulas.</p>
         </div>
       </div>
-      <div class="bayes-pair criteria-charts">
-        <figure class="bayes-figure">
-          <h3>Scores by model</h3>
-          <div id="criteria-plot"></div>
-        </figure>
-        <figure class="bayes-figure">
-          <h3>Penalty strength for <span data-tex="M_1">M₁</span></h3>
-          <div id="criteria-penalties"></div>
-        </figure>
-      </div>
-      <div class="criteria-table-scroll" role="region" aria-label="Model selection scores" tabindex="0">
-        <table class="bayes-table criteria-results">
-          <thead><tr><th scope="col">Model</th><th scope="col">Predictors</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">DIC</th><th scope="col"><span data-tex="p_D">pD</span></th></tr></thead>
-          <tbody id="criteria-table"></tbody>
-        </table>
-      </div>
-      <p class="bayes-feedback" id="criteria-insight" role="status"></p>
-      <p class="bayes-reference" id="criteria-rank-note" hidden>AIC and BIC scores require a full-rank fit in this exercise. A dash marks models with more predictors than observations. The penalty chart still shows all three penalty formulas.</p>
+      <p class="bayes-reference">STAT 6206 Chapter 2, pp. 24–28.</p>
     </div>
   </details>
 
   <details class="bayes-advanced" id="lasso-lab">
     <summary>Explore Bayesian Lasso</summary>
     <div class="bayes-advanced-body">
-      <div class="criteria-specification">
-        <h3 class="lasso-spec-heading">Model specification:</h3>
-        <span data-tex="\hat\beta\mid\beta\sim N_2(\beta,\Sigma),\quad\Sigma=\begin{pmatrix}1&amp;0.6\\0.6&amp;1\end{pmatrix}">β̂ | β ∼ N₂(β, Σ), where Σ has diagonal entries 1 and off-diagonal entries 0.6.</span>
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><span data-tex="\hat\beta\mid\beta\sim N_2(\beta,\Sigma),\quad\Sigma=\begin{pmatrix}1&amp;0.6\\0.6&amp;1\end{pmatrix}">β̂ | β ∼ N₂(β, Σ)</span> with observed estimate <span data-tex="\hat\beta=(1.6,2.4)">β̂ = (1.6, 2.4)</span>. <strong>Bayesian Lasso:</strong> <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}\operatorname{Laplace}(0,1/\lambda)">Laplace(0, 1/λ)</span> · <strong>Ridge:</strong> <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}N(0,1/\lambda)">N(0, 1/λ)</span>.</p>
       </div>
-      <p>We observe an estimate <span data-tex="\hat\beta=(1.6,2.4)">β̂ = (1.6, 2.4)</span> with known standard error 1 for each coefficient.</p>
-      <div class="bayes-pair lasso-priors">
-        <p><strong>Bayesian Lasso</strong><br>
-          Prior: <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}\operatorname{Laplace}(0,1/\lambda)">βⱼ ∼ Laplace(0, 1/λ)</span>
-        </p>
-        <p><strong>Ridge</strong><br>
-          Prior: <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}N(0,1/\lambda)">βⱼ ∼ N(0, 1/λ)</span>
-        </p>
-      </div>
-      <div class="lasso-controls">
-        <div class="bayes-range">
-          <span><label for="lasso-rate">Shrinkage strength <span data-tex="\lambda">λ</span></label> <output id="lasso-rate-value" for="lasso-rate">1.25</output></span>
-          <input id="lasso-rate" type="range" min="0.25" max="4" step="0.05" value="1.25">
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
+            <div class="bayes-range">
+              <span><label for="lasso-rate">Shrinkage strength <span data-tex="\lambda">λ</span></label> <output id="lasso-rate-value" for="lasso-rate">1.25</output></span>
+              <input id="lasso-rate" type="range" min="0.25" max="4" step="0.05" value="1.25">
+            </div>
+            <div class="bayes-kpi">
+              <p><strong>Key thresholds</strong></p>
+              <p>At <span data-tex="\lambda=1">λ = 1</span>, Lasso sets <span data-tex="\beta_1=0">β₁ = 0</span>. At <span data-tex="\lambda=2.25">λ = 2.25</span>, both coefficients shrink to <span data-tex="(0,0)">(0, 0)</span>.</p>
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="lasso-reset">Reset</button>
+            </div>
+          </div>
         </div>
-        <p>When <span data-tex="\lambda=1">λ = 1</span>, <span data-tex="\beta_1=0">β₁ = 0</span>; when <span data-tex="\lambda=2.25">λ = 2.25</span>, <span data-tex="(\beta_1,\beta_2)=(0,0)">(β₁, β₂) = (0, 0)</span>.</p>
-      </div>
-      <ul class="bayes-legend lasso-legend" aria-label="Chart key">
-        <li class="inference-key-hpd">Relative joint prior density</li>
-        <li class="bayes-key-prior">Likelihood contours</li>
-        <li class="lasso-key-boundary">Constraint boundary</li>
-        <li class="lasso-key-mode">Posterior mode</li>
-      </ul>
-      <div class="bayes-pair lasso-charts">
-        <figure class="bayes-figure">
-          <h3>Bayesian Lasso (Laplace prior)</h3>
-          <div id="lasso-plot"></div>
-          <figcaption id="lasso-summary" role="status"></figcaption>
-        </figure>
-        <figure class="bayes-figure">
-          <h3>Ridge (Normal prior)</h3>
-          <div id="ridge-plot"></div>
-          <figcaption id="ridge-summary" role="status"></figcaption>
-        </figure>
+        <div class="bayes-views">
+          <ul class="bayes-legend lasso-legend" aria-label="Chart key">
+            <li class="inference-key-hpd">Relative joint prior density</li>
+            <li class="bayes-key-prior">Likelihood contours</li>
+            <li class="lasso-key-boundary">Constraint boundary</li>
+            <li class="lasso-key-mode">Posterior mode</li>
+          </ul>
+          <div class="bayes-pair lasso-charts">
+            <figure class="bayes-figure bayes-card">
+              <h3>Bayesian Lasso (Laplace prior)</h3>
+              <div id="lasso-plot"></div>
+              <figcaption id="lasso-summary" role="status"></figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card">
+              <h3>Ridge (Normal prior)</h3>
+              <div id="ridge-plot"></div>
+              <figcaption id="ridge-summary" role="status"></figcaption>
+            </figure>
+          </div>
+        </div>
       </div>
       <p class="bayes-reference">Darker shading shows higher prior density. The hollow dot marks <span data-tex="\hat\beta">β̂</span>. The highlighted likelihood contour touches the constraint at the posterior mode. Each constraint radius is determined by that mode. STAT 6206 Chapter 2, pp. 37–43. <a href="https://doi.org/10.1198/016214508000000337">Park and Casella (2008)</a>.</p>
     </div>
@@ -418,84 +451,93 @@
   <details class="bayes-advanced" id="zigzag">
     <summary>Explore a More Efficient Sampling Method: Zig-Zag Sampling (Optional)</summary>
     <div class="bayes-advanced-body">
-      <div class="zigzag-controls">
-        <section class="zigzag-budget" aria-labelledby="zigzag-budget-title">
-          <h3 id="zigzag-budget-title">Sampling budget</h3>
-          <progress id="zigzag-budget-progress" max="800" value="0" aria-label="Sampling budget used per sampler"></progress>
-          <div class="bayes-utility replication-actions">
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p>Compare non-reversible continuous-time Zig-Zag sampling against random-walk Metropolis–Hastings on the banana target (<span data-tex="\sigma_1=3,\ b=0.20">σ₁ = 3, b = 0.20</span>) under an equal update budget (MH proposals vs Zig-Zag search windows). See <a href="ch03.html#gibbs-mh">Gibbs sampler vs MH algorithm</a> for the target density.</p>
+      </div>
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
             <div class="bayes-range">
-              <span><label for="zigzag-limit">Updates per sampler</label> <output id="zigzag-limit-value" for="zigzag-limit">800</output></span>
-              <input id="zigzag-limit" type="range" min="100" max="800" step="50" value="800" aria-describedby="zigzag-update-note">
+              <span><label for="zigzag-rho">MH proposal SD <span data-tex="\rho">ρ</span></label> <output id="zigzag-rho-value" for="zigzag-rho">1.50</output></span>
+              <input id="zigzag-rho" type="range" min="0.05" max="10" step="0.05" value="1.5" aria-describedby="zigzag-rho-hint">
             </div>
-            <button type="button" class="bayes-action" id="zigzag-live">Run live</button>
-            <button type="button" class="bayes-secondary" id="zigzag-step">Step once</button>
-            <output id="zigzag-budget" aria-live="off">0/800 updates</output>
-          </div>
-          <small id="zigzag-update-note">MH proposals / Zig-Zag search windows</small>
-        </section>
-        <div>
-          <div class="bayes-range">
-            <span><label for="zigzag-rho">MH proposal SD <span data-tex="\rho">ρ</span></label> <output id="zigzag-rho-value" for="zigzag-rho">1.50</output></span>
-            <input id="zigzag-rho" type="range" min="0.05" max="10" step="0.05" value="1.5" aria-describedby="zigzag-rho-hint">
-          </div>
-          <p class="bayes-reference" id="zigzag-rho-hint">Try 0.5, 3, or 10, then click Run live.</p>
-        </div>
-      </div>
-
-      <ul class="bayes-legend" aria-label="Chart key">
-        <li class="sampler-key-target">Banana contours</li>
-        <li class="zigzag-key-zz">Zig-Zag</li>
-        <li class="zigzag-key-mh">MH</li>
-        <li class="zigzag-key-reject">Rejected MH step</li>
-      </ul>
-      <div class="bayes-pair zigzag-charts">
-        <figure class="bayes-figure sampler-panel">
-          <h3>Draws on the same target</h3>
-          <div id="zigzag-path"></div>
-          <figcaption>Circles show Zig-Zag draws and squares show accepted MH draws. Gray dashes mark rejected MH steps.</figcaption>
-        </figure>
-        <figure class="bayes-figure sampler-panel">
-          <h3>Draws along <span data-tex="x_1">x₁</span></h3>
-          <div id="zigzag-histogram"></div>
-          <figcaption>
-            <ul class="bayes-legend" aria-label="Histogram key">
-              <li class="zigzag-outline-zz">Zig-Zag</li>
-              <li class="zigzag-outline-mh">MH</li>
-              <li class="sampler-key-target">True marginal</li>
-            </ul>
-            <div class="zigzag-histogram-error">
-              <strong>Binned distribution error</strong>
-              <span class="zigzag-error-mh">MH <output id="zigzag-mh-error" aria-label="MH binned distribution error" aria-live="off">—</output></span>
-              <span class="zigzag-error-zz">Zig-Zag <output id="zigzag-zz-error" aria-label="Zig-Zag binned distribution error" aria-live="off">—</output></span>
+            <p class="bayes-reference" id="zigzag-rho-hint">Try 0.5, 3, or 10, then click Run live.</p>
+            <div class="bayes-utility replication-actions">
+              <div class="bayes-range">
+                <span><label for="zigzag-limit">Sampling Budget</label> <output id="zigzag-limit-value" for="zigzag-limit">800</output></span>
+                <input id="zigzag-limit" type="range" min="100" max="800" step="50" value="800" aria-describedby="zigzag-update-note">
+              </div>
+              <progress id="zigzag-budget-progress" max="800" value="0" aria-label="Sampling budget used per sampler"></progress>
+              <button type="button" class="bayes-action" id="zigzag-live">Run live</button>
+              <button type="button" class="bayes-secondary" id="zigzag-step">Step once</button>
+              <output id="zigzag-budget" aria-live="off">0/800 updates</output>
             </div>
-            Percentage of probability mass that would need to move between bins to match the true marginal. Lower is closer.
-          </figcaption>
-        </figure>
-      </div>
-      <section class="sampler-panel zigzag-efficiency" aria-labelledby="zigzag-efficiency-title">
-        <h3 id="zigzag-efficiency-title">Sampling efficiency</h3>
-        <div class="bayes-pair zigzag-metrics">
-          <div>
-            <strong>MH</strong> <output id="zigzag-mh-rejected" aria-live="off">0 rejected</output>
-            <progress id="zigzag-mh-bar" class="zigzag-mh-bar" aria-label="Fraction of MH proposals rejected" max="1" value="0"></progress>
-            <output id="zigzag-mh-ess" aria-live="off">— effective draws / 1,000 updates</output>
-            <meter id="zigzag-mh-rate" aria-label="MH effective draws per 1,000 updates" max="200" value="0"></meter>
-          </div>
-          <div>
-            <strong>Zig-Zag</strong> <output id="zigzag-zz-rejected" aria-live="off">0 rejected</output>
-            <progress aria-label="Fraction of Zig-Zag updates with no movement" max="1" value="0"></progress>
-            <output id="zigzag-zz-ess" aria-live="off">— effective draws / 1,000 updates</output>
-            <meter id="zigzag-zz-rate" aria-label="Zig-Zag effective draws per 1,000 updates" max="200" value="0"></meter>
+            <div class="bayes-kpi">
+              <p id="zigzag-update-note">MH proposals / Zig-Zag search windows</p>
+              <p class="bayes-feedback" id="zigzag-conclusion" aria-live="off">Compare effective draws at the same update count.</p>
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="zigzag-reset">Reset</button>
+            </div>
           </div>
         </div>
-        <p class="bayes-feedback" id="zigzag-conclusion" aria-live="off">Compare effective draws at the same update count.</p>
-      </section>
-      <section class="zigzag-how" aria-labelledby="zigzag-how-title">
-        <h3 id="zigzag-how-title">How it works</h3>
+        <div class="bayes-views">
+          <ul class="bayes-legend" aria-label="Chart key">
+            <li class="sampler-key-target">Banana contours</li>
+            <li class="zigzag-key-zz">Zig-Zag</li>
+            <li class="zigzag-key-mh">MH</li>
+            <li class="zigzag-key-reject">Rejected MH step</li>
+          </ul>
+          <div class="bayes-pair zigzag-charts">
+            <figure class="bayes-figure bayes-card">
+              <h3>Draws on the same target</h3>
+              <div id="zigzag-path"></div>
+              <figcaption>Circles show Zig-Zag draws and squares show accepted MH draws. Gray dashes mark rejected MH steps.</figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card">
+              <h3>Draws along <span data-tex="x_1">x₁</span></h3>
+              <div id="zigzag-histogram"></div>
+              <figcaption>
+                <ul class="bayes-legend" aria-label="Histogram key">
+                  <li class="zigzag-outline-zz">Zig-Zag</li>
+                  <li class="zigzag-outline-mh">MH</li>
+                  <li class="sampler-key-target">True marginal</li>
+                </ul>
+                <div class="zigzag-histogram-error">
+                  <strong>Binned distribution error</strong>
+                  <span class="zigzag-error-mh">MH <output id="zigzag-mh-error" aria-label="MH binned distribution error" aria-live="off">—</output></span>
+                  <span class="zigzag-error-zz">Zig-Zag <output id="zigzag-zz-error" aria-label="Zig-Zag binned distribution error" aria-live="off">—</output></span>
+                </div>
+                Percentage of probability mass that would need to move between bins to match the true marginal. Lower is closer.
+              </figcaption>
+            </figure>
+          </div>
+          <section class="bayes-card zigzag-efficiency" aria-labelledby="zigzag-efficiency-title">
+            <h3 id="zigzag-efficiency-title">Sampling efficiency</h3>
+            <div class="bayes-pair zigzag-metrics">
+              <div>
+                <strong>MH</strong> <output id="zigzag-mh-rejected" aria-live="off">0 rejected</output>
+                <progress id="zigzag-mh-bar" class="zigzag-mh-bar" aria-label="Fraction of MH proposals rejected" max="1" value="0"></progress>
+                <output id="zigzag-mh-ess" aria-live="off">— effective draws / 1,000 updates</output>
+                <meter id="zigzag-mh-rate" aria-label="MH effective draws per 1,000 updates" max="200" value="0"></meter>
+              </div>
+              <div>
+                <strong>Zig-Zag</strong> <output id="zigzag-zz-rejected" aria-live="off">0 rejected</output>
+                <progress aria-label="Fraction of Zig-Zag updates with no movement" max="1" value="0"></progress>
+                <output id="zigzag-zz-ess" aria-live="off">— effective draws / 1,000 updates</output>
+                <meter id="zigzag-zz-rate" aria-label="Zig-Zag effective draws per 1,000 updates" max="200" value="0"></meter>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <details class="bayes-explanation">
+        <summary>How it works</summary>
         <p>Zig-Zag keeps moving even when it skips a proposed turn. Its turning rates make it spend the right fraction of time in each region in the long run. Simulating those turns requires gradients of the log density and bounds on the turning rates.</p>
-        <p class="bayes-reference">Both samplers use the banana target with <span data-tex="\sigma_1=3,\ b=0.20">σ₁ = 3, b = 0.20</span>. See <a href="ch03.html#gibbs-mh">Gibbs sampler vs MH algorithm</a> for its construction.</p>
+        <p><strong>ESS diagnostic note:</strong> The continuous Zig-Zag trajectory is discretized on a fixed time grid (<span data-tex="\Delta t = 0.25">Δt = 0.25</span>) for empirical histograms and ACF-based ESS (up to lag 320, shown after 200 updates). Effective draws per 1,000 updates is an illustrative per-step comparison; real compute efficiency also depends on gradient cost versus density evaluation cost.</p>
         <p class="bayes-reference"><strong>2-Dimensional limitation</strong> This demo illustrates the mechanism, and efficiency gains can grow in higher dimensions depending on the target and gradient cost. <a href="https://doi.org/10.1214/21-AAP1762">High-dimensional scaling study</a></p>
-      </section>
+      </details>
       <p class="bayes-reference"><strong>Recommended reading</strong> Joris Bierkens, Paul Fearnhead, and Gareth O. Roberts (2019).
         <a href="https://doi.org/10.1214/18-AOS1715">The Zig-Zag Process and Super-Efficient Sampling for Bayesian Analysis of Big Data</a>.
         <em>The Annals of Statistics</em>, 47(3), 1288–1320. DOI 10.1214/18-AOS1715.</p>
@@ -505,6 +547,6 @@
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
 <script src="assets/vendor/plot-0.6.19.min.js" defer></script>
-<script src="assets/ch02.mjs?v=3ee2bc8d6778" type="module"></script>
-<script src="assets/zigzag-lab.mjs?v=3ee2bc8d6778" type="module"></script>
+<script src="assets/ch02.mjs?v=80707faa0a4e" type="module"></script>
+<script src="assets/zigzag-lab.mjs?v=80707faa0a4e" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

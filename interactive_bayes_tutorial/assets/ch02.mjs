@@ -1,11 +1,11 @@
-import {betaDensity, betaUpdate, coinExample, countHeads, normalDensity, probability, relativeLikelihood} from './bayes-math.mjs?v=3ee2bc8d6778';
+import {betaDensity, betaUpdate, coinExample, countHeads, normalDensity, probability, relativeLikelihood} from './bayes-math.mjs?v=80707faa0a4e';
 import {
   betaBinomial, discretize, highestDensity, logBayesFactor,
   modelCriteria, quantile, regressionPosteriorSampler, shrinkageModes
-} from './inference-math.mjs?v=3ee2bc8d6778';
-import {setupMcmcLab} from './mcmc-lab.mjs?v=3ee2bc8d6778';
-import {axisMath, betaMath, math, tex} from './math.mjs?v=3ee2bc8d6778';
-import {playRounds, reducedMotion, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=3ee2bc8d6778';
+} from './inference-math.mjs?v=80707faa0a4e';
+import {setupMcmcLab} from './mcmc-lab.mjs?v=80707faa0a4e';
+import {axisMath, betaMath, math, tex} from './math.mjs?v=80707faa0a4e';
+import {createPlot, observeResize, playRounds, reducedMotion, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=80707faa0a4e';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
@@ -21,20 +21,7 @@ const teal = style.getPropertyValue('--posterior').trim();
 const purple = style.getPropertyValue('--evidence').trim();
 const rust = style.getPropertyValue('--prior').trim();
 const priors = {uniform: [1, 1], jeffreys: [0.5, 0.5], strong: [20, 20]};
-const shared = new URLSearchParams(location.search);
-const sharedTosses = shared.get('tosses');
-const sharedPrior = [Number(shared.get('a')), Number(shared.get('b'))];
-const validShare = sharedTosses !== null && /^[HT]*$/.test(sharedTosses)
-  && sharedPrior.every(x => x >= 0.5 && x <= 30 && Number.isInteger(x * 2));
-let tosses = validShare ? sharedTosses : coinExample;
-if (validShare) {
-  const known = Object.keys(priors).find(key => priors[key].every((x, i) => x === sharedPrior[i]));
-  if (known) byId('prediction-prior').value = known;
-  else {
-    priors.shared = sharedPrior;
-    byId('prediction-prior').add(new Option('From Chapter 1', 'shared', true, true));
-  }
-}
+let tosses = coinExample;
 
 const prior = () => priors[byId('prediction-prior').value];
 const counts = sequence => {
@@ -51,9 +38,6 @@ function resizeTosses(sequence, heads, tails) {
   }
   return kept + 'H'.repeat(remaining.H) + 'T'.repeat(remaining.T);
 }
-const [importedHeads, importedTails] = counts(tosses);
-tosses = resizeTosses(tosses, Math.min(importedHeads, 20), Math.min(importedTails, 20));
-byId('import-limit').hidden = importedHeads + importedTails === tosses.length;
 
 const posterior = sequence => betaUpdate(...prior(), ...counts(sequence));
 const densityLine = (data, stroke = teal, strokeDasharray) => Plot.lineY(data, {x: 'x', y: 'y', stroke, strokeDasharray, strokeWidth: 2.2});
@@ -62,24 +46,21 @@ const curve = (density, domain, n) => range(...domain, n).map(x => ({x, y: densi
 const bins = probabilities => probabilities.map((p, k) => ({k, p}));
 const betaWindow = (a, b) => [a < 1 ? 0.01 : 0, b < 1 ? 0.99 : 1];
 
-function draw(id, label, {xMath, yMath, ...options}, height = 236) {
+function draw(id, label, options, height = 236) {
   const host = byId(id);
   const width = options.width ?? host.clientWidth;
-  const right = options.marginRight ?? 12;
-  const chart = Plot.plot({
+  const chart = createPlot(host, {
     width, height, marginTop: 24, marginBottom: 42, marginLeft: 48, marginRight: 12,
-    ariaLabel: label, style: {background: 'transparent', fontFamily: 'inherit', fontSize: 12},
-    ...options, x: {ticks: width < 370 ? 4 : 7, ...options.x},
+    ariaLabel: label,
+    ...options,
+    x: {ticks: width < 370 ? 4 : 7, ...options.x},
     y: {grid: true, ticks: 4, zero: true, ...options.y}
   });
-  if (xMath) axisMath(chart, xMath + ' →', {x: 4, y: height - 22, width: width - right - 4, align: 'right'});
-  if (yMath) axisMath(chart, '↑ ' + yMath, {x: 4, width: width - 8});
   host.replaceChildren(chart);
   return chart;
 }
 
 const predictionRounds = () => value('prediction-replications');
-const predictionCeiling = 0.4;
 let predictiveDraws = [];
 let predictionBatch = [];
 let predictionRun;
@@ -162,9 +143,10 @@ function renderPredictive() {
   write('observed-heads-value', heads);
   write('observed-tails-value', tails);
   writeMath('observed-total', math(`n=${tosses.length}`));
+  const ceiling = Math.min(1, Math.max(0.4, d3.max(exact) * 1.25));
   const chart = draw('predictive-plot', 'Exact predictive probabilities with highlighted range and simulated frequencies', {
     x: {domain: [-0.5, future + 0.5], label: 'Heads per round', tickFormat: k => Number.isInteger(k) ? k : ''},
-    y: {label: 'Probability', domain: [0, predictionCeiling]},
+    y: {label: 'Probability', domain: [0, ceiling]},
     marks: [
       Plot.rectY(bins(exact), {x1: d => d.k - 0.39, x2: d => d.k + 0.39, y: 'p', fill: d => selected(d.k) ? '#aabeb3' : '#dce5df', clip: true})
     ]
@@ -182,8 +164,8 @@ function renderPredictive() {
       .attr('x', d => scale.apply(d.k - 0.24)).attr('width', scale.apply(0.48) - scale.apply(0))
       .attr('fill', teal).attr('fill-opacity', d => selected(d.k) ? 1 : 0.55).interrupt();
     (animate && !reducedMotion.matches ? bars.transition().duration(38).ease(d3.easeLinear) : bars)
-      .attr('y', d => vertical(Math.min(predictionCeiling, d.p)))
-      .attr('height', d => base - vertical(Math.min(predictionCeiling, d.p)));
+      .attr('y', d => vertical(Math.min(ceiling, d.p)))
+      .attr('height', d => base - vertical(Math.min(ceiling, d.p)));
     write('prediction-round-count', `${n}/${rounds} replications`);
     byId('predictive-simulated').hidden = !n;
     if (n) {
@@ -230,7 +212,7 @@ function samplePrediction() {
 function stopPrediction() {
   predictionRun?.();
   predictionRun = undefined;
-  write('draw-prediction', `Run live ${predictionRounds()} future rounds`);
+  write('draw-prediction', 'Run live');
 }
 
 const checkNormal = d3.randomNormal.source(d3.randomLcg(6208))();
@@ -297,13 +279,13 @@ function renderCheckPair(trend) {
   const statistic = trend ? 'Slope across group means' : 'Outcome SD';
   const observedValue = trend ? slope(observedSeries) : d3.deviation(observed);
   return models.map(({id, name, draws, replications}) => {
-    const chart = draw(id, `${name}. 25 observed test points, ${trend ? 'group means by the second predictor' : 'outcome density'} and accumulated posterior predictive replications.`, {
+    const chart = draw(id, `${name}. ${trend ? '25 observed test points, group means by the second predictor' : 'Observed outcome density'} and accumulated posterior predictive replications.`, {
       x: {domain: xDomain, label: null},
       xMath: trend ? `Mean ${math('x_2')} in group` : `Outcome ${math('y')}`,
       y: {domain: yDomain, label: trend ? 'Mean outcome' : 'Density', nice: true, zero: false},
       marks: [
         Plot.lineY(observedSeries, {x: 'x', y: 'y', stroke: ink, strokeWidth: 2.8}),
-        Plot.dot(observedPoints, {x: 'x', y: 'y', fill: ink, fillOpacity: 0.55, r: 2.8})
+        ...(trend ? [Plot.dot(observedPoints, {x: 'x', y: 'y', fill: ink, fillOpacity: 0.55, r: 2.8})] : [])
       ]
     }, 246);
     const append = replicateCurves(chart, replications, teal);
@@ -488,6 +470,23 @@ for (const [id, render] of [
   ['criteria-strength', renderCriteria], ['criteria-sd', renderCriteria], ['lasso-rate', renderLasso]
 ]) byId(id).addEventListener('input', render);
 
+byId('factor-reset').addEventListener('click', () => {
+  for (const id of ['factor-heads', 'factor-tails', 'model-prob', 'factor-shape']) {
+    byId(id).value = byId(id).defaultValue;
+  }
+  renderFactor();
+});
+byId('criteria-reset').addEventListener('click', () => {
+  for (const id of ['criteria-p', 'criteria-n', 'criteria-strength', 'criteria-sd']) {
+    byId(id).value = byId(id).defaultValue;
+  }
+  renderCriteria();
+});
+byId('lasso-reset').addEventListener('click', () => {
+  byId('lasso-rate').value = byId('lasso-rate').defaultValue;
+  renderLasso();
+});
+
 byId('draw-prediction').addEventListener('click', samplePrediction);
 byId('prediction-step').addEventListener('click', () => {
   stopPrediction();
@@ -517,7 +516,6 @@ function updatePrediction() {
 byId('prediction-prior').addEventListener('change', updatePrediction);
 for (const id of ['observed-heads', 'observed-tails']) byId(id).addEventListener('input', () => {
   tosses = resizeTosses(tosses, value('observed-heads'), value('observed-tails'));
-  byId('import-limit').hidden = true;
   updatePrediction();
 });
 byId('reset-inference').addEventListener('click', () => {
@@ -526,7 +524,6 @@ byId('reset-inference').addEventListener('click', () => {
   stopPrediction();
   predictionBatch = [];
   tosses = coinExample;
-  byId('import-limit').hidden = true;
   byId('prediction-prior').value = 'uniform';
   byId('future').value = 10;
   for (const id of ['range-from', 'range-to']) byId(id).max = 10;
@@ -564,6 +561,17 @@ byId('check-step').addEventListener('click', () => {
   prepareCheck(value('check-rounds'));
   paintCheckRound(checkShown + 1);
 });
+byId('check-reset').addEventListener('click', () => {
+  stopCheck();
+  const strength = byId('check-strength');
+  const rounds = byId('check-rounds');
+  strength.value = strength.defaultValue;
+  rounds.value = rounds.defaultValue;
+  checkSeed = 6211;
+  checkShown = 0;
+  sampleCheck();
+  renderCheck();
+});
 
 function renderAll() {
   renderInterval();
@@ -573,6 +581,6 @@ function renderAll() {
 }
 
 setupMcmcLab(draw);
-window.addEventListener('resize', renderAll);
+observeResize(document.querySelector('.bayes-page'), renderAll);
 sampleCheck();
 renderAll();

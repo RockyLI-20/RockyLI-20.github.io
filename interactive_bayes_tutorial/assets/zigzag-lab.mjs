@@ -1,8 +1,9 @@
-import {normalDensity} from './bayes-math.mjs?v=3ee2bc8d6778';
-import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=3ee2bc8d6778';
-import {axisMath, math} from './math.mjs?v=3ee2bc8d6778';
-import {autocorrelation, effectiveSamples, mhMove} from './mcmc-math.mjs?v=3ee2bc8d6778';
-import {zigZagStep} from './zigzag-math.mjs?v=3ee2bc8d6778';
+import {normalDensity} from './bayes-math.mjs?v=80707faa0a4e';
+import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=80707faa0a4e';
+import {math} from './math.mjs?v=80707faa0a4e';
+import {autocorrelation, effectiveSamples, mhMove} from './mcmc-math.mjs?v=80707faa0a4e';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=80707faa0a4e';
+import {zigZagStep} from './zigzag-math.mjs?v=80707faa0a4e';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -15,7 +16,6 @@ const budgetReadout = byId('zigzag-budget');
 const budgetProgress = byId('zigzag-budget-progress');
 const pathHost = byId('zigzag-path');
 const histogramHost = byId('zigzag-histogram');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const sigma = 3;
 const bend = 0.2;
 const target = bananaTarget(sigma, bend);
@@ -111,16 +111,14 @@ function makeStage(width) {
   const plotWidth = width - marginLeft - marginRight;
   const plotHeight = height - marginTop - marginBottom;
   contours ??= bananaContours(target, d3);
-  const svg = Plot.plot({
+  const svg = createPlot(pathHost, {
     width, height, marginLeft, marginRight, marginTop, marginBottom,
     ariaLabel: 'Zig-Zag and Metropolis-Hastings draws over the same banana density contours',
-    style: {background: 'transparent', fontFamily: 'inherit', fontSize: 12},
     x: {domain: xDomain, label: null, ticks: 5},
     y: {domain: yDomain, label: null, ticks: 5, grid: true},
+    xMath: xLabel, yMath: yLabel,
     marks: [Plot.line(contours, {x: 'x', y: 'y', z: 'group', stroke: contourColor, strokeOpacity: 0.62})]
   });
-  axisMath(svg, '↑ ' + yLabel, {x: 4, width: width - 8});
-  axisMath(svg, xLabel + ' →', {x: 4, y: height - 22, width: width - 20, align: 'right'});
   const canvas = document.createElement('canvas');
   const scale = Math.min(devicePixelRatio, 2);
   canvas.width = Math.round(width * scale);
@@ -193,16 +191,16 @@ function renderHistogram() {
         {stroke: chain.color, strokeWidth: 1.5, strokeOpacity: 0.85, strokeDasharray: chain === mh ? mhDash : null})
     ];
   });
-  const svg = Plot.plot({
+  const svg = createPlot(histogramHost, {
     width, height, marginLeft: 42, marginRight: 14, marginTop: 24, marginBottom: 38,
     ariaLabel: 'Both empirical x1 histograms over the true marginal density',
-    style: {background: 'transparent', color: foreground, fontFamily: 'inherit', fontSize: 12},
+    style: {color: foreground},
     x: {domain: xDomain, label: null, ticks: 5},
+    xMath: xLabel,
     y: {label: 'Density', grid: true, ticks: 5},
     marks: [Plot.ruleY([0]), ...bars, Plot.line(truth,
       {x: 'x', y: 'density', stroke: contourColor, strokeWidth: 2})]
   });
-  axisMath(svg, xLabel + ' →', {x: 4, y: height - 22, width: width - 20, align: 'right'});
   histogramHost.replaceChildren(svg);
   budgetReadout.value = `${integer(updates)}/${integer(budget)} updates`;
   step.disabled = updates === budget;
@@ -320,11 +318,16 @@ live.addEventListener('click', () => {
   live.textContent = 'Stop';
   frame = requestAnimationFrame(tick);
 });
+byId('zigzag-reset').addEventListener('click', () => {
+  rho.value = rho.defaultValue;
+  budgetInput.value = budgetInput.defaultValue;
+  reset();
+});
 lab.addEventListener('toggle', () => {
   if (lab.open) show();
   else stopLive();
 });
-window.addEventListener('resize', () => {
+observeResize([pathHost, histogramHost], () => {
   if (lab.open) {
     renderDraws();
     renderHistogram();
