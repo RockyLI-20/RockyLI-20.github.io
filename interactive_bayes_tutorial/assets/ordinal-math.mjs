@@ -1,5 +1,5 @@
-import {dot, logistic, softplus as log1pExp} from './core-math.mjs?v=f5b5d6c1eecc';
-import {choleskySolver} from './inference-math.mjs?v=f5b5d6c1eecc';
+import {dot, logistic, softplus as log1pExp} from './core-math.mjs?v=b2dea509b014';
+import {choleskySolver} from './inference-math.mjs?v=b2dea509b014';
 
 const precision = 1 / 25;
 const cutpointLoss = gap => -Math.log(-Math.expm1(-gap));

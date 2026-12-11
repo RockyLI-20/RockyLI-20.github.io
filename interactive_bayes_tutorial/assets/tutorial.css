@@ -200,6 +200,18 @@
 .ordinal-charts .bayes-figure { display: flex; flex-direction: column; }
 .ordinal-charts .bayes-figure > p { min-height: 2.2em; }
 .ordinal-charts figcaption { margin-top: auto; }
+.mix-stack { display: grid; gap: 1rem; }
+.mix-legend { margin: .35rem 0 .25rem; }
+.bayes-legend .mix-key-truth-dashed::before { border-top: 2.2px dashed var(--evidence); }
+.bayes-legend .mix-key-fit::before { border-top: 2.5px solid var(--posterior); }
+.bayes-legend .mix-key-single-solid::before { border-top: 2.2px solid var(--prior); }
+.bayes-legend .mix-key-comp::before { height: .6em; border: 0; background: var(--posterior); opacity: .22; }
+#finite-mixture-compare, #hmm-lab { margin-top: 2.4rem; }
+.bayes-legend .hmm-key-remission::before { height: .65em; border: 0; background: var(--posterior); opacity: .28; }
+.bayes-legend .hmm-key-relapse::before { height: .65em; border: 0; background: var(--prior); opacity: .32; }
+.ls-intro-group { margin: 0 0 1.25rem; }
+.ls-subhead { margin: 0 0 .35rem; color: var(--ink); }
+.bayes-legend .ls-key-total::before { border-top: 2px dashed var(--ink); }
 .bayes-radio-group, .sampler-targets { width: fit-content; padding: .35rem .6rem; margin: 0 0 1.1rem; border: 1px solid var(--rule); border-radius: .35rem; }
 .bayes-radio-group legend, .sampler-targets legend { padding-inline: .25rem; }
 .bayes-radio-group label, .sampler-targets label { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .35rem; }

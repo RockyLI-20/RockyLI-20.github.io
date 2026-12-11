@@ -1,7 +1,7 @@
-import {logistic} from './core-math.mjs?v=f5b5d6c1eecc';
-import {math} from './math.mjs?v=f5b5d6c1eecc';
-import {ordinalCutpoints} from './ordinal-math.mjs?v=f5b5d6c1eecc';
-import {createPlot, observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=f5b5d6c1eecc';
+import {logistic} from './core-math.mjs?v=b2dea509b014';
+import {math} from './math.mjs?v=b2dea509b014';
+import {ordinalCutpoints} from './ordinal-math.mjs?v=b2dea509b014';
+import {createPlot, observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=b2dea509b014';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);

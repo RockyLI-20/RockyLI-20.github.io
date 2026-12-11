@@ -1,5 +1,5 @@
 import './vendor/d3-7.9.0.min.js';
-import {countRegressionFits, countLogLikelihood, countPredictionInterval} from './count-math.mjs?v=f5b5d6c1eecc';
+import {countRegressionFits, countLogLikelihood, countPredictionInterval} from './count-math.mjs?v=b2dea509b014';
 
 const {d3} = globalThis;
 const trainingSize = 50;

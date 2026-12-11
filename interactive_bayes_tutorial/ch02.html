@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 2. Bayesian Inference | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=f5b5d6c1eecc"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page bayes-inference">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 2. Bayesian Inference | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=b2dea509b014"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page bayes-inference">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 2</p>
   <h1>Bayesian Inference</h1>
@@ -8,7 +8,7 @@
   <h2 class="bayes-section-title" id="prediction-title">What will the next tosses look like?</h2>
   <div class="bayes-model">
     <h3>Model Specification</h3>
-    <p>Observed counts <span data-tex="(h,t)">(h, t)</span> update <span data-tex="\theta\sim\operatorname{Beta}(\alpha,\beta)">θ ∼ Beta(α, β)</span> to <span data-tex="\theta\mid h,t\sim\operatorname{Beta}(\alpha+h,\beta+t)">θ | h, t ∼ Beta(α + h, β + t)</span>. The count of heads in <span data-tex="m">m</span> future tosses follows the <span data-tex="\operatorname{BetaBinomial}(m,\alpha+h,\beta+t)">BetaBinomial(m, α + h, β + t)</span> posterior predictive distribution.</p>
+    <p><span data-tex="\theta\sim\operatorname{Beta}(\alpha,\beta),\quad \theta\mid h,t\sim\operatorname{Beta}(\alpha+h,\beta+t),\quad \tilde{y}\mid h,t\sim\operatorname{BetaBinomial}(m,\alpha+h,\beta+t)">θ ∼ Beta(α, β), θ | h, t ∼ Beta(α + h, β + t), ỹ | h, t ∼ BetaBinomial(m, α + h, β + t)</span>.</p>
   </div>
   <section class="bayes-workbench" aria-labelledby="prediction-title">
     <div class="bayes-controls">
@@ -101,7 +101,7 @@
     <h2 class="bayes-section-title" id="check-title">Posterior Predictive Checking</h2>
     <div class="bayes-model">
       <h3>Model Specification</h3>
-      <p><span data-tex="Y=x_1\beta_1+x_2\beta_2+\varepsilon">Y = x₁β₁ + x₂β₂ + ε</span>, where <span data-tex="\varepsilon\sim N(0,1)">ε ∼ N(0, 1)</span>, true <span data-tex="\beta_1=1">β₁ = 1</span>, and fitting priors <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}N(0,2^2)">βⱼ ∼ N(0, 2²)</span>. <span data-tex="n_{\mathrm{training}}=50,\quad n_{\mathrm{testing}}=25">n_training = 50, n_testing = 25</span>.</p>
+      <p><span data-tex="Y=x_1\beta_1+x_2\beta_2+\varepsilon,\quad \varepsilon\sim\mathcal N(0,1),\quad \beta_1=1,\quad \beta_j\overset{\mathrm{iid}}{\sim}\mathcal N(0,2^2),\quad n_{\mathrm{training}}=50,\quad n_{\mathrm{testing}}=25">Y = x₁β₁ + x₂β₂ + ε, ε ∼ N(0, 1), β₁ = 1, βⱼ ∼ N(0, 2²), n_training = 50, n_testing = 25</span>.</p>
     </div>
     <div class="bayes-workbench">
       <div class="bayes-controls">
@@ -162,7 +162,7 @@
         </div>
       </div>
     </div>
-    <p class="bayes-reference">Dots on the trend plots mark the 25 observed test outcomes. Trend lines average outcomes in five groups of five ordered by <span data-tex="x_2">x₂</span>.</p>
+    <p class="bayes-reference">Dots on the trend plots mark the <span data-tex="n_{\mathrm{testing}}=25">n_testing = 25</span> observed test outcomes. Trend lines average outcomes in five groups of five ordered by <span data-tex="x_2">x₂</span>.</p>
   </section>
 
   <section id="mh-lab" aria-labelledby="mh-title">
@@ -170,7 +170,7 @@
     <p>Compare how far chains travel, how often they move, and how much information their draws carry.</p>
     <div class="bayes-model">
       <h3>Model Specification</h3>
-      <p>Each chain proposes a symmetric Normal random-walk move <span data-tex="\theta^*\sim\mathcal{N}(\theta^{(t)},\sigma_{\mathrm{prop}}^2 I)">θ* ∼ N(θ^(t), σ_prop² I)</span> and accepts it with probability <span data-tex="\min\!\left(1,\frac{p(\theta^*)}{p(\theta^{(t)})}\right)">min(1, p(θ*)/p(θ^(t)))</span>. Compare mixing across 1D and 2D target distributions.</p>
+      <p>Proposal <span data-tex="\theta^*\sim\mathcal N(\theta^{(t)},\sigma_{\mathrm{prop}}^2 I)">θ* ∼ N(θ^(t), σ_prop² I)</span> · Acceptance probability <span data-tex="\alpha=\min\!\left(1,\frac{p(\theta^*)}{p(\theta^{(t)})}\right)">α = min(1, p(θ*)/p(θ^(t)))</span>.</p>
     </div>
     <div class="bayes-workbench--wide">
       <div class="bayes-controls">
@@ -348,7 +348,7 @@
     <div class="bayes-advanced-body">
       <div class="bayes-model">
         <h3>Model Specification</h3>
-        <p><span data-tex="y=\sum_{i=1}^{p}x_i\beta_i+\varepsilon,\quad\varepsilon\sim N(0,1)">y = Σ xᵢβᵢ + ε, ε ∼ N(0, 1)</span>, comparing <span data-tex="M_0:\ y=\sum_{i=1}^{p-1}x_i\beta_i+\varepsilon">M₀</span> against <span data-tex="M_1:\ y=\sum_{i=1}^{p}x_i\beta_i+\varepsilon">M₁</span>. True <span data-tex="\beta_1=\dots=\beta_{p-1}=0.5">β₁ = … = β_{p−1} = 0.5</span>; the strength slider controls <span data-tex="\beta_p">β_p</span>.</p>
+        <p><span data-tex="y=\sum_{i=1}^{p}x_i\beta_i+\varepsilon,\quad \varepsilon\sim\mathcal N(0,1),\quad \beta_1=\dots=\beta_{p-1}=0.5">y = Σ xᵢβᵢ + ε, ε ∼ N(0, 1), β₁ = … = β_{p−1} = 0.5</span> · <span data-tex="M_0:\ \beta_p=0">M₀: β_p = 0</span> vs <span data-tex="M_1:\ \beta_p\neq 0">M₁: β_p ≠ 0</span>.</p>
       </div>
       <div class="bayes-workbench">
         <div class="bayes-controls">
@@ -406,7 +406,7 @@
     <div class="bayes-advanced-body">
       <div class="bayes-model">
         <h3>Model Specification</h3>
-        <p><span data-tex="\hat\beta\mid\beta\sim N_2(\beta,\Sigma),\quad\Sigma=\begin{pmatrix}1&amp;0.6\\0.6&amp;1\end{pmatrix}">β̂ | β ∼ N₂(β, Σ)</span> with observed estimate <span data-tex="\hat\beta=(1.6,2.4)">β̂ = (1.6, 2.4)</span>. <strong>Bayesian Lasso:</strong> <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}\operatorname{Laplace}(0,1/\lambda)">Laplace(0, 1/λ)</span> · <strong>Ridge:</strong> <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}N(0,1/\lambda)">N(0, 1/λ)</span>.</p>
+        <p><span data-tex="\hat\beta\mid\beta\sim\mathcal N_2(\beta,\Sigma),\quad \Sigma=\begin{pmatrix}1&amp;0.6\\0.6&amp;1\end{pmatrix},\quad \hat\beta=(1.6,2.4)">β̂ | β ∼ N₂(β, Σ), β̂ = (1.6, 2.4)</span>. <strong>Lasso</strong> <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}\operatorname{Laplace}(0,1/\lambda)">Laplace(0, 1/λ)</span> · <strong>Ridge</strong> <span data-tex="\beta_j\overset{\mathrm{iid}}{\sim}\mathcal N(0,1/\lambda)">N(0, 1/λ)</span>.</p>
       </div>
       <div class="bayes-workbench">
         <div class="bayes-controls">
@@ -453,7 +453,7 @@
     <div class="bayes-advanced-body">
       <div class="bayes-model">
         <h3>Model Specification</h3>
-        <p>Compare non-reversible continuous-time Zig-Zag sampling against random-walk Metropolis–Hastings on the banana target (<span data-tex="\sigma_1=3,\ b=0.20">σ₁ = 3, b = 0.20</span>) under an equal update budget (MH proposals vs Zig-Zag search windows). See <a href="ch03.html#gibbs-mh">Gibbs sampler vs MH algorithm</a> for the target density.</p>
+        <p><strong>Target</strong> 2D banana density (<span data-tex="\sigma_1=3,\ b=0.20">σ₁ = 3, b = 0.20</span>; see <a href="ch03.html#gibbs-mh">Gibbs vs MH</a>) · <strong>Samplers</strong> Zig-Zag vs random-walk MH.</p>
       </div>
       <div class="bayes-workbench">
         <div class="bayes-controls">
@@ -547,6 +547,6 @@
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
 <script src="assets/vendor/plot-0.6.19.min.js" defer></script>
-<script src="assets/ch02.mjs?v=f5b5d6c1eecc" type="module"></script>
-<script src="assets/zigzag-lab.mjs?v=f5b5d6c1eecc" type="module"></script>
+<script src="assets/ch02.mjs?v=b2dea509b014" type="module"></script>
+<script src="assets/zigzag-lab.mjs?v=b2dea509b014" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

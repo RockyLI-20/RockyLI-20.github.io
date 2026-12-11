@@ -1,9 +1,345 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 4. Bayesian Modeling for Heterogeneous Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=f5b5d6c1eecc"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 4. Bayesian Modeling for Heterogeneous Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=b2dea509b014"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 4</p>
   <h1>Bayesian Modeling for Heterogeneous Data</h1>
-  <noscript><p>Enable JavaScript to run the experiment.</p></noscript>
+  <p class="bayes-lead">When observations come from unobserved subpopulations, a single homogeneous distribution smooths away distinct peaks. Explore how Finite Mixture Models recover hidden groups through Gibbs sampling.</p>
+  <noscript><p>Enable JavaScript to run the experiments.</p></noscript>
+
+  <section id="finite-mixture-gibbs" aria-labelledby="mix-gibbs-heading">
+    <h2 class="bayes-section-title" id="mix-gibbs-heading">Finite Mixture Model &amp; Gibbs Sampler</h2>
+    <p>Inspect a simulated multimodal sample with faint outlines of its underlying Normal components, then run the conjugate Gibbs sampler step by step to watch the posterior mixture climb onto the true peaks.</p>
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>DGP</strong> <span data-tex="y_i\overset{\mathrm{iid}}{\sim}\sum_{k=1}^{K}\pi_k\,\mathcal N(\mu_k,\sigma_k^2),\quad K\in\{2,3\},\quad n=240">yᵢ ∼ ∑ πₖ N(μₖ, σₖ²), K ∈ {2, 3}, n = 240</span> (separation <span data-tex="0\Rightarrow\mathcal N(6.5,\sigma^2)">0 ⇒ N(6.5, σ²)</span>).</p>
+      <p><strong>Priors &amp; Gibbs</strong> <span data-tex="\boldsymbol\pi\sim\operatorname{Dirichlet}(2,\dots,2),\quad \mu_k\sim\mathcal N(6.5,3^2),\quad \sigma_k^2\sim\operatorname{Inv-Gamma}(2.5,1.2)">π ∼ Dirichlet(2, …, 2), μₖ ∼ N(6.5, 3²), σₖ² ∼ Inv-Gamma(2.5, 1.2)</span>; updates <span data-tex="S_i\mid Y,\boldsymbol\vartheta\to\boldsymbol\pi\mid S\to\mu_k,\sigma_k^2\mid Y,S">Sᵢ | Y, ϑ → π | S → μₖ, σₖ² | Y, S</span> (<span data-tex="\mu_1&lt;\dots&lt;\mu_K">μ₁ &lt; … &lt; μ_K</span>).</p>
+    </div>
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <div class="bayes-controls-sticky">
+          <fieldset class="bayes-radio-group" aria-label="Number of mixture components">
+            <legend>Components <span data-tex="K">K</span></legend>
+            <label><input type="radio" name="mix-gibbs-k" value="2"> 2 (bimodal)</label>
+            <label><input type="radio" name="mix-gibbs-k" value="3" checked> 3 (trimodal)</label>
+          </fieldset>
+          <div class="bayes-range">
+            <span><label for="mix-gibbs-sep">Component separation</label> <output id="mix-gibbs-sep-value" for="mix-gibbs-sep">1.00</output></span>
+            <input id="mix-gibbs-sep" type="range" min="0" max="1.5" step="0.05" value="1">
+          </div>
+          <p class="bayes-reference">At 0.00, all components coincide and the mixture reduces to a single Normal.</p>
+          <div class="bayes-utility replication-actions">
+            <button type="button" class="bayes-action" id="mix-gibbs-live">Run live</button>
+            <button type="button" class="bayes-secondary" id="mix-gibbs-step">Step once</button>
+            <output class="bayes-progress-readout" id="mix-gibbs-count" aria-live="off">0/100 Gibbs steps</output>
+          </div>
+          <div class="bayes-kpi">
+            <p class="bayes-feedback" id="mix-gibbs-status" role="status"></p>
+          </div>
+          <div class="bayes-controls-reset">
+            <button type="button" class="bayes-quiet" id="mix-gibbs-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="bayes-views mix-stack">
+        <ul class="bayes-legend mix-legend" aria-label="Gibbs posterior chart key">
+          <li class="mix-key-truth-dashed">True mixture density</li>
+          <li class="mix-key-fit">Gibbs posterior density</li>
+          <li class="mix-key-comp">Fitted components (right)</li>
+        </ul>
+        <div class="bayes-pair glm-charts ordinal-charts">
+          <figure class="bayes-figure bayes-card">
+            <h3>Single Normal (K = 1)</h3>
+            <p><span data-tex="y_i\sim\mathcal N(\mu,\sigma^2)">yᵢ ∼ N(μ, σ²)</span> · single bell curve</p>
+            <div id="mix-gibbs-single-plot"></div>
+            <figcaption id="mix-gibbs-single-params"></figcaption>
+          </figure>
+          <figure class="bayes-figure bayes-card">
+            <h3 id="mix-gibbs-mixture-title">Finite mixture (K = 3)</h3>
+            <p><span data-tex="y_i\sim\sum_{k=1}^K\pi_k\mathcal N(\mu_k,\sigma_k^2)">yᵢ ∼ ∑ πₖ N(μₖ, σₖ²)</span> · conjugate Gibbs</p>
+            <div id="mix-gibbs-plot"></div>
+            <figcaption id="mix-gibbs-params"></figcaption>
+          </figure>
+        </div>
+        <figure class="bayes-figure bayes-card">
+          <h3>Gibbs convergence (average log-likelihood)</h3>
+          <ul class="bayes-legend mix-legend" aria-label="Gibbs convergence chart key">
+            <li class="mix-key-truth-dashed">True mixture</li>
+            <li class="mix-key-fit">Finite mixture</li>
+            <li class="mix-key-single-solid">Single Normal</li>
+          </ul>
+          <div id="mix-gibbs-trace"></div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="finite-mixture-compare" aria-labelledby="mix-rep-heading">
+    <h2 class="bayes-section-title" id="mix-rep-heading">Single Normal vs Finite Mixture</h2>
+    <p>Compare held-out density predictions across replications (<span data-tex="n_{\mathrm{training}}=140,\quad n_{\mathrm{testing}}=100">n_training = 140, n_testing = 100</span>). Slide separation to 0 to see both models coincide.</p>
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <div class="bayes-controls-sticky">
+          <fieldset class="bayes-radio-group" aria-label="Number of mixture components for replication comparison">
+            <legend>Components <span data-tex="K">K</span></legend>
+            <label><input type="radio" name="mix-rep-k" value="2"> 2 (bimodal)</label>
+            <label><input type="radio" name="mix-rep-k" value="3" checked> 3 (trimodal)</label>
+          </fieldset>
+          <div class="bayes-range">
+            <span><label for="mix-rep-sep">Component separation</label> <output id="mix-rep-sep-value" for="mix-rep-sep">1.00</output></span>
+            <input id="mix-rep-sep" type="range" min="0" max="1.5" step="0.05" value="1">
+          </div>
+          <div class="bayes-utility replication-actions">
+            <div class="bayes-range">
+              <span><label for="mix-rep-replications">Replications</label> <output id="mix-rep-replications-value" for="mix-rep-replications">30</output></span>
+              <input id="mix-rep-replications" type="range" min="10" max="100" value="30">
+            </div>
+            <button type="button" class="bayes-action" id="mix-rep-live" disabled>Run live</button>
+            <button type="button" class="bayes-secondary" id="mix-rep-step" disabled>Step once</button>
+            <output class="bayes-progress-readout" id="mix-rep-count" aria-live="off">0/30 replications</output>
+          </div>
+          <div class="bayes-kpi">
+            <p class="bayes-feedback" id="mix-rep-comparison" role="status"></p>
+          </div>
+          <div class="bayes-controls-reset">
+            <button type="button" class="bayes-quiet" id="mix-rep-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="bayes-views">
+        <ul class="bayes-legend" aria-label="Replication density comparison key">
+          <li class="gpr-key-truth">True density</li>
+          <li class="replication-key-fit">Fitted replications</li>
+        </ul>
+        <div class="bayes-pair glm-charts ordinal-charts">
+          <figure class="bayes-figure bayes-card">
+            <h3>Single Normal (K = 1)</h3>
+            <p><span data-tex="y_i\sim\mathcal N(\mu,\sigma^2)">yᵢ ∼ N(μ, σ²)</span> · 2 parameters</p>
+            <div id="mix-rep-single-plot"></div>
+            <figcaption id="mix-rep-single-score"></figcaption>
+          </figure>
+          <figure class="bayes-figure bayes-card">
+            <h3 id="mix-rep-mixture-title">Finite mixture (K = 3)</h3>
+            <p><span data-tex="y_i\sim\sum_{k=1}^K\pi_k\mathcal N(\mu_k,\sigma_k^2)">yᵢ ∼ ∑ πₖ N(μₖ, σₖ²)</span> · <span id="mix-rep-mixture-params">8 parameters</span></p>
+            <div id="mix-rep-mixture-plot"></div>
+            <figcaption id="mix-rep-mixture-score"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="hmm-lab" aria-labelledby="hmm-heading">
+    <h2 class="bayes-section-title" id="hmm-heading">Hidden Markov Models (HMM)</h2>
+    <p>When heterogeneous observations arrive over time (such as monthly Remission and Relapse episodes in clinical monitoring), hidden states persist across consecutive steps. Compare a <strong>Two-State HMM</strong> against an <strong>i.i.d. Finite Mixture</strong> that ignores time dependence.</p>
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>Hidden chain</strong> <span data-tex="Z_t\in\{0\text{ (Remission)},\ 1\text{ (Relapse)}\},\quad t=1,\dots,60,\quad P(Z_1=1)=0.5,\quad P(Z_t=Z_{t-1})=p_{\mathrm{stay}}">Zₜ ∈ {0, 1}, t = 1, …, 60, P(Z₁ = 1) = 0.5, P(Zₜ = Zₜ₋₁) = p_stay</span> (<span data-tex="p_{\mathrm{stay}}=0.50\Rightarrow">p_stay = 0.50 ⇒</span> i.i.d. Mixture).</p>
+      <p><strong>Emissions &amp; filtering</strong> <span data-tex="Y_t\mid(Z_t=0)\sim\mathcal N(0,\sigma^2),\quad Y_t\mid(Z_t=1)\sim\mathcal N(2,\sigma^2),\quad P(Z_t=1\mid Y_{1:t})">Yₜ | (Zₜ = 0) ∼ N(0, σ²), Yₜ | (Zₜ = 1) ∼ N(2, σ²), P(Zₜ = 1 | Y₁:ₜ)</span>.</p>
+    </div>
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <div class="bayes-controls-sticky">
+          <div class="bayes-range">
+            <span><label for="hmm-stay">State persistence <span data-tex="p_{\mathrm{stay}}">p_stay</span></label> <output id="hmm-stay-value" for="hmm-stay">0.90</output></span>
+            <input id="hmm-stay" type="range" min="0.5" max="0.96" step="0.02" value="0.9">
+          </div>
+          <p class="bayes-reference">At <span data-tex="p_{\mathrm{stay}}=0.50">p_stay = 0.50</span>, HMM reduces identically to an i.i.d. Finite Mixture.</p>
+          <div class="bayes-range">
+            <span><label for="hmm-noise">Observation noise <span data-tex="\sigma">σ</span></label> <output id="hmm-noise-value" for="hmm-noise">1.10</output></span>
+            <input id="hmm-noise" type="range" min="0.4" max="2" step="0.05" value="1.1">
+          </div>
+          <div class="bayes-utility replication-actions">
+            <button type="button" class="bayes-action" id="hmm-live">Run live</button>
+            <button type="button" class="bayes-secondary" id="hmm-step">Step once</button>
+            <output class="bayes-progress-readout" id="hmm-count" aria-live="off">0/60 time steps</output>
+          </div>
+          <div class="bayes-kpi">
+            <p class="bayes-feedback" id="hmm-status" role="status"></p>
+          </div>
+          <div class="bayes-controls-reset">
+            <button type="button" class="bayes-quiet" id="hmm-reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="bayes-views mix-stack">
+        <figure class="bayes-figure bayes-card">
+          <h3>Observed sequence</h3>
+          <ul class="bayes-legend mix-legend" aria-label="Hidden state shading key">
+            <li class="hmm-key-remission">True Remission (μ = 0)</li>
+            <li class="hmm-key-relapse">True Relapse (μ = 2)</li>
+          </ul>
+          <div id="hmm-obs-plot"></div>
+        </figure>
+        <figure class="bayes-figure bayes-card">
+          <h3>Inferred Relapse probability <span data-tex="P(Z_t=\mathrm{Relapse})">P(Zₜ = Relapse)</span></h3>
+          <ul class="bayes-legend mix-legend" aria-label="State probability comparison key">
+            <li class="mix-key-fit">Two-State HMM</li>
+            <li class="bayes-key-prior">i.i.d. Finite Mixture (ignores time)</li>
+          </ul>
+          <div id="hmm-prob-plot"></div>
+          <figcaption id="hmm-score"></figcaption>
+        </figure>
+      </div>
+    </div>
+    <p class="bayes-reference">STAT 6206 Chapter 4, §4.2, pp. 31–33 (Altman &amp; Petkau, 2005 two-state Relapse/Remission HMM).</p>
+  </section>
+
   <h2 class="bayes-advanced-title">Explore further</h2>
+
+  <details class="bayes-advanced" id="label-switching">
+    <summary>Explore Label Switching</summary>
+    <div class="bayes-advanced-body">
+      <p>Swapping the component labels of a finite mixture leaves the total density and likelihood completely unchanged—yet ignoring label switching in MCMC causes naive posterior means to collapse into the empty valley between peaks.</p>
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>Mixture</strong> <span data-tex="p(y\mid\boldsymbol\vartheta)=\pi_1\mathcal N(y;\mu_1,\sigma_1^2)+\pi_2\mathcal N(y;\mu_2,\sigma_2^2),\quad \mu=(-2,2),\ \pi=(0.35,0.65),\ \sigma=0.75,\quad n=160">p(y | ϑ) = π₁ N(y; μ₁, σ₁²) + π₂ N(y; μ₂, σ₂²), μ = (−2, 2), π = (0.35, 0.65), σ = 0.75, n = 160</span>.</p>
+        <p><strong>Symmetry</strong> <span data-tex="\boldsymbol\vartheta^*=(\mu_2,\mu_1,\sigma_2^2,\sigma_1^2,\pi_2,\pi_1)\implies p(y\mid\boldsymbol\vartheta^*)=p(y\mid\boldsymbol\vartheta)">ϑ* ⇒ p(y | ϑ*) = p(y | ϑ)</span>; constraint <span data-tex="\mu_1&lt;\mu_2">μ₁ &lt; μ₂</span>.</p>
+      </div>
+
+      <section class="ls-intro-group" aria-labelledby="ls-what-title">
+        <h3 id="ls-what-title" class="ls-subhead">1. What is label switching? Same likelihood, swapped labels</h3>
+        <ul class="bayes-legend mix-legend" aria-label="Component labeling key">
+          <li class="mix-key-fit">Component 1 (<span data-tex="\mu_1,\pi_1">μ₁, π₁</span>)</li>
+          <li class="mix-key-single-solid">Component 2 (<span data-tex="\mu_2,\pi_2">μ₂, π₂</span>)</li>
+          <li class="ls-key-total">Total mixture density</li>
+        </ul>
+        <div class="bayes-pair glm-charts ordinal-charts">
+          <figure class="bayes-figure bayes-card">
+            <h3>Labeling A (<span data-tex="\mu_1&lt;\mu_2">μ₁ &lt; μ₂</span>)</h3>
+            <div id="ls-label-a"></div>
+            <figcaption id="ls-label-a-cap"></figcaption>
+          </figure>
+          <figure class="bayes-figure bayes-card">
+            <h3>Labeling B (<span data-tex="\mu_1&gt;\mu_2">μ₁ &gt; μ₂</span>)</h3>
+            <div id="ls-label-b"></div>
+            <figcaption id="ls-label-b-cap"></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
+            <h3>MCMC comparison</h3>
+            <p class="bayes-reference">Run the same sampler side by side without and with the ordering constraint <span data-tex="\mu_1&lt;\mu_2">μ₁ &lt; μ₂</span>.</p>
+            <div class="bayes-utility replication-actions">
+              <button type="button" class="bayes-action" id="ls-live">Run live</button>
+              <button type="button" class="bayes-secondary" id="ls-step">Step once</button>
+              <output class="bayes-progress-readout" id="ls-count" aria-live="off">0/200 draws</output>
+            </div>
+            <div class="bayes-kpi">
+              <p id="ls-ignore-kpi"></p>
+              <p id="ls-consider-kpi"></p>
+              <p class="bayes-feedback" id="ls-status" role="status"></p>
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="ls-reset">Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="bayes-views mix-stack">
+          <section aria-labelledby="ls-ignore-title">
+            <h3 id="ls-ignore-title" class="ls-subhead">2. Ignore label switching (unconstrained sampler)</h3>
+            <div class="bayes-pair glm-charts ordinal-charts">
+              <figure class="bayes-figure bayes-card">
+                <h3>MCMC trace of <span data-tex="\mu_1">μ₁</span> and <span data-tex="\mu_2">μ₂</span></h3>
+                <div id="ls-ignore-trace"></div>
+                <figcaption id="ls-ignore-trace-cap"></figcaption>
+              </figure>
+              <figure class="bayes-figure bayes-card">
+                <h3>Posterior scatter <span data-tex="(\mu_1,\mu_2)">(μ₁, μ₂)</span> &amp; mean</h3>
+                <div id="ls-ignore-scatter"></div>
+                <figcaption id="ls-ignore-scatter-cap"></figcaption>
+              </figure>
+            </div>
+          </section>
+          <section aria-labelledby="ls-consider-title">
+            <h3 id="ls-consider-title" class="ls-subhead">3. Consider label switching (ordered constraint <span data-tex="\mu_1&lt;\mu_2">μ₁ &lt; μ₂</span>)</h3>
+            <div class="bayes-pair glm-charts ordinal-charts">
+              <figure class="bayes-figure bayes-card">
+                <h3>MCMC trace of <span data-tex="\mu_1">μ₁</span> and <span data-tex="\mu_2">μ₂</span></h3>
+                <div id="ls-consider-trace"></div>
+                <figcaption id="ls-consider-trace-cap"></figcaption>
+              </figure>
+              <figure class="bayes-figure bayes-card">
+                <h3>Posterior scatter <span data-tex="(\mu_1,\mu_2)">(μ₁, μ₂)</span> &amp; mean</h3>
+                <div id="ls-consider-scatter"></div>
+                <figcaption id="ls-consider-scatter-cap"></figcaption>
+              </figure>
+            </div>
+          </section>
+        </div>
+      </div>
+      <p class="bayes-reference"><strong>Recommended reading.</strong> Sylvia Frühwirth-Schnatter (2001). <a href="https://doi.org/10.1198/016214501750333063">Markov Chain Monte Carlo Estimation of Classical and Dynamic Switching and Mixture Models</a>. <em>Journal of the American Statistical Association</em>, 96(453), 194–209. DOI 10.1198/016214501750333063.</p>
+    </div>
+  </details>
+
+  <details class="bayes-advanced" id="two-part-model">
+    <summary>Explore Two-Part Models for Semicontinuous Data</summary>
+    <div class="bayes-advanced-body">
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>DGP</strong> <span data-tex="x_i\sim\mathcal N(0,1.2^2),\quad n_{\mathrm{training}}=80,\quad n_{\mathrm{testing}}=50">xᵢ ∼ N(0, 1.2²), n_training = 80, n_testing = 50</span>.</p>
+        <p><strong>Part 1 (Logistic)</strong> <span data-tex="R_i=\mathbb I(Y_i&gt;0),\quad \operatorname{logit}P(R_i=1\mid x_i)=\alpha_1+1.4x_i">Rᵢ = I(Yᵢ &gt; 0), logit P(Rᵢ = 1 | xᵢ) = α₁ + 1.4xᵢ</span> (0% zeros <span data-tex="\Rightarrow P(R_i=1\mid x_i)\equiv 1">⇒ P(Rᵢ = 1 | xᵢ) ≡ 1</span>).</p>
+        <p><strong>Part 2 (Log-Normal)</strong> <span data-tex="\log(Y_i)\mid(R_i=1,x_i)\sim\mathcal N(1.1+0.45x_i,\ 0.5^2),\quad E[Y\mid x]=P(Y&gt;0\mid x)\,E[Y\mid Y&gt;0,x]">log(Yᵢ) | (Rᵢ = 1, xᵢ) ∼ N(1.1 + 0.45xᵢ, 0.5²), E[Y | x] = P(Y &gt; 0 | x) E[Y | Y &gt; 0, x]</span>.</p>
+      </div>
+      <div class="bayes-workbench" aria-labelledby="tp-controls-title">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
+            <h3 id="tp-controls-title">Semicontinuous controls</h3>
+            <div class="bayes-range">
+              <span><label for="tp-zero">Baseline zero rate</label> <output id="tp-zero-value" for="tp-zero">55%</output></span>
+              <input id="tp-zero" type="range" min="0" max="75" step="5" value="55">
+            </div>
+            <p class="bayes-reference">Slide to 0% to remove the zero spike, or up to 75% to mimic heavy zero-inflation in debt data.</p>
+            <div class="bayes-utility replication-actions">
+              <div class="bayes-range">
+                <span><label for="tp-replications">Replications</label> <output id="tp-replications-value" for="tp-replications">30</output></span>
+                <input id="tp-replications" type="range" min="10" max="100" value="30">
+              </div>
+              <button type="button" class="bayes-action" id="tp-live">Run live</button>
+              <button type="button" class="bayes-secondary" id="tp-step">Step once</button>
+              <output class="bayes-progress-readout" id="tp-count" aria-live="off">0/30 replications</output>
+            </div>
+            <div class="bayes-kpi">
+              <p id="tp-zero-kpi"></p>
+              <p class="bayes-feedback" id="tp-comparison" role="status"></p>
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="tp-reset">Reset</button>
+            </div>
+          </div>
+        </div>
+        <div class="bayes-views">
+          <div class="ordinal-toolbar">
+            <fieldset class="bayes-radio-group ordinal-view-switch" aria-label="Two-part plot view">
+              <label><input type="radio" name="tp-view" value="overall" checked> Overall mean <span data-tex="E[Y\mid x]">E[Y | x]</span></label>
+              <label><input type="radio" name="tp-view" value="parts"> Two parts decomposed</label>
+            </fieldset>
+            <ul class="bayes-legend ordinal-legend" aria-label="Chart key">
+              <li class="glm-key-observed">Test observations</li>
+              <li class="gpr-key-truth">True mean</li>
+              <li class="replication-key-fit">Fitted replications</li>
+            </ul>
+          </div>
+          <div class="bayes-pair glm-charts ordinal-charts">
+            <figure class="bayes-figure bayes-card">
+              <h3 id="tp-left-title">Single-part OLS</h3>
+              <p id="tp-left-formula"><span data-tex="E[Y\mid x]=a+bx">E[Y | x] = a + bx</span> · mixes zeros and positives</p>
+              <div id="tp-left-plot"></div>
+              <figcaption id="tp-left-score"></figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card">
+              <h3 id="tp-right-title">Two-part model</h3>
+              <p id="tp-right-formula"><span data-tex="E[Y\mid x]=P(Y&gt;0\mid x)\cdot E[Y\mid Y&gt;0,x]">E[Y | x] = P(Y &gt; 0 | x) · E[Y | Y &gt; 0, x]</span></p>
+              <div id="tp-right-plot"></div>
+              <figcaption id="tp-right-score"></figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+      <p class="bayes-reference"><strong>Recommended reading.</strong> M. K. Olsen and J. L. Schafer (2001). <a href="https://doi.org/10.1198/016214501753168389">A Two-Part Random-Effects Model for Semicontinuous Longitudinal Data</a>. <em>Journal of the American Statistical Association</em>, 96(454), 730–745. DOI 10.1198/016214501753168389.</p>
+    </div>
+  </details>
 
   <details class="bayes-advanced" id="federated-learning">
     <summary>Explore Federated Learning <span class="fed-recommended">(Recommended)</span></summary>
@@ -11,7 +347,7 @@
       <section class="bayes-model">
         <h3>What is Federated Learning?</h3>
         <p>Federated learning is an efficient method to address data heterogeneity across decentralized sources. It trains a shared model using data stored on multiple clients: each client updates parameters locally on its own data and sends them to the server, which aggregates the updates by sample size and broadcasts the new global model back.</p>
-        <p><strong>Dataset (MNIST digits 0–4):</strong> 1,000 training samples per digit (5,000 total) and 250 test samples per digit (1,250 total). Clients train a softmax classifier on 14 × 14 pixel averages.</p>
+        <p><strong>Dataset (MNIST digits 0–4)</strong> <span data-tex="n_{\mathrm{training}}=5{,}000\ (1{,}000/\text{digit}),\quad n_{\mathrm{testing}}=1{,}250\ (250/\text{digit})">n_training = 5,000, n_testing = 1,250</span>; softmax classifier on 14 × 14 pixel averages.</p>
       </section>
 
       <div class="bayes-workbench--wide">
@@ -106,5 +442,9 @@
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
 <script src="assets/vendor/plot-0.6.19.min.js" defer></script>
-<script src="assets/ch04.mjs?v=f5b5d6c1eecc" type="module"></script>
+<script src="assets/mixture-lab.mjs?v=b2dea509b014" type="module"></script>
+<script src="assets/hmm-lab.mjs?v=b2dea509b014" type="module"></script>
+<script src="assets/label-switching-lab.mjs?v=b2dea509b014" type="module"></script>
+<script src="assets/twopart-lab.mjs?v=b2dea509b014" type="module"></script>
+<script src="assets/ch04.mjs?v=b2dea509b014" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

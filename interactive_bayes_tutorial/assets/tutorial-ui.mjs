@@ -1,4 +1,4 @@
-import {axisMath} from './math.mjs?v=f5b5d6c1eecc';
+import {axisMath} from './math.mjs?v=b2dea509b014';
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 export const replicationStepMs = total => Math.max(38, 1800 / total) / 0.7;
