@@ -1,4 +1,4 @@
-import {math} from './math.mjs?v=b2dea509b014';
+import {math} from './math.mjs?v=07ed9183e98f';
 import {
   drawMixtureFromRaw,
   mixtureComponentDensity,
@@ -6,8 +6,8 @@ import {
   mixtureLogLikelihood,
   runPermutationSampler2D,
   swapTwoComponents
-} from './mixture-math.mjs?v=b2dea509b014';
-import {createPlot, observeResize, playRounds} from './tutorial-ui.mjs?v=b2dea509b014';
+} from './mixture-math.mjs?v=07ed9183e98f';
+import {createPlot, observeResize, playRounds} from './tutorial-ui.mjs?v=07ed9183e98f';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -30,7 +30,7 @@ if (lab) {
   const domain = [-5, 5];
   const xGrid = Array.from({length: 121}, (_, i) => domain[0] + (domain[1] - domain[0]) * (i / 120));
   const totalDraws = 200;
-  const specA = {k: 2, weights: [0.35, 0.65], means: [-2, 2], sds: [0.75, 0.75]};
+  const specA = {k: 2, weights: [0.3, 0.7], means: [-2, 2], sds: [1, 1]};
   const specB = swapTwoComponents(specA);
 
   const dataRng = d3.randomLcg(620643);
@@ -48,7 +48,7 @@ if (lab) {
   const llA = mixtureLogLikelihood(data, specA);
   const llB = mixtureLogLikelihood(data, specB);
 
-  const prior = {alpha: 2, mu0: 0, tau0: 3, a0: 2.5, b0: 1.2};
+  const prior = {alpha: 2, mu0: 0, tau0: 3, a0: 2.5, b0: 1};
   const ignoreDraws = runPermutationSampler2D(data, totalDraws, d3.randomLcg(9101), {ordered: false, prior});
   const considerDraws = runPermutationSampler2D(data, totalDraws, d3.randomLcg(9101), {ordered: true, prior});
 

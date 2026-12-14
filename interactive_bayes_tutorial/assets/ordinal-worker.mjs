@@ -1,5 +1,5 @@
 import './vendor/d3-7.9.0.min.js';
-import {fitCumulativeLogit, fitMultinomialLogit, ordinalCutpoints} from './ordinal-math.mjs?v=b2dea509b014';
+import {fitCumulativeLogit, fitMultinomialLogit, ordinalCutpoints} from './ordinal-math.mjs?v=07ed9183e98f';
 
 const {d3} = globalThis;
 const trainingSize = 50;
@@ -9,7 +9,7 @@ const defaultSeed = 6257;
 const doseGrid = d3.range(-35, 36).map(i => i / 10);
 
 const random = d3.randomLcg(defaultSeed);
-const normal = d3.randomNormal.source(random)(0, 1.25);
+const normal = d3.randomNormal.source(random)(0, 1);
 // Coupled latent draws (x, eps) keep the severe threshold Z > 2.0 identical across J = 2..5.
 const drawSample = n => Array.from({length: n}, () => {
   const u = Math.max(1e-12, Math.min(1 - 1e-12, random()));

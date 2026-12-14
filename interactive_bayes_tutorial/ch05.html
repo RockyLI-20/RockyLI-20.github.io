@@ -1,0 +1,378 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 5. Bayesian Modeling for Missing Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=07ed9183e98f"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+  <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
+  <p class="bayes-context">STAT 6206 · Chapter 5</p>
+  <h1>Bayesian Modeling for Missing Data</h1>
+  <p class="bayes-lead">Missing values do not all behave alike. Compare how MCAR, MAR, and MNAR remove observations from the same dataset—and how each mechanism distorts complete-case inference.</p>
+  <noscript><p>Enable JavaScript to run the experiments.</p></noscript>
+
+  <section id="missing-types" aria-labelledby="missing-types-heading">
+    <h2 class="bayes-section-title" id="missing-types-heading">Missing Data Mechanisms: MCAR, MAR, and MNAR</h2>
+    <p>All three panels share the exact same complete sample and target missing rate. Adjust the missing rate, then reveal the hidden values to see how each missingness mechanism carves away the scatter.</p>
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>Complete data</strong> <span data-tex="X_i\overset{\mathrm{iid}}{\sim}\mathcal N(0,1),\quad Y_i=2+1.5\,X_i+\varepsilon_i,\quad \varepsilon_i\overset{\mathrm{iid}}{\sim}\mathcal N(0,1),\quad n=150">Xᵢ ∼ N(0, 1), Yᵢ = 2 + 1.5 Xᵢ + εᵢ, εᵢ ∼ N(0, 1), n = 150</span>.</p>
+      <p><strong>Missingness indicator</strong> <span data-tex="R_i=1">Rᵢ = 1</span> if <span data-tex="Y_i">Yᵢ</span> is observed (<span data-tex="Y_{\mathrm{obs}}">Y_obs</span>) and <span data-tex="R_i=0">Rᵢ = 0</span> if missing (<span data-tex="Y_{\mathrm{mis}}">Y_mis</span>); <span data-tex="X_i">Xᵢ</span> is always observed.</p>
+      <p><strong>Mechanisms</strong> <strong>MCAR:</strong> <span data-tex="P(R_i=0\mid X_i,Y_i)=p">P(Rᵢ = 0 | Xᵢ, Yᵢ) = p</span> · <strong>MAR:</strong> <span data-tex="P(R_i=0\mid X_i,Y_i)=\operatorname{logit}^{-1}(a_{\mathrm{MAR}}+2\,X_i)">P(Rᵢ = 0 | Xᵢ, Yᵢ) = logit⁻¹(a_MAR + 2 Xᵢ)</span> · <strong>MNAR:</strong> <span data-tex="P(R_i=0\mid X_i,Y_i)=\operatorname{logit}^{-1}(a_{\mathrm{MNAR}}+2\,(Y_i-\bar Y))">P(Rᵢ = 0 | Xᵢ, Yᵢ) = logit⁻¹(a_MNAR + 2 (Yᵢ − Ȳ))</span>, with <span data-tex="a_{\mathrm{MAR}},a_{\mathrm{MNAR}}">a_MAR, a_MNAR</span> calibrated to match the target missing rate <span data-tex="p">p</span>.</p>
+    </div>
+
+    <div class="bayes-workbench--wide">
+      <div class="bayes-controls missing-controls">
+        <div class="missing-control-row">
+          <div class="bayes-range missing-rate-range">
+            <span><label for="missing-rate">Missing rate</label> <output id="missing-rate-value" for="missing-rate">40%</output></span>
+            <input id="missing-rate" type="range" min="0" max="65" step="5" value="40">
+          </div>
+          <label class="missing-toggle">
+            <input id="missing-reveal" type="checkbox">
+            <span>Reveal hidden values (<span data-tex="Y_{\mathrm{mis}}">Y_mis</span>)</span>
+          </label>
+          <button type="button" class="bayes-quiet" id="missing-reset">Reset</button>
+        </div>
+        <p class="bayes-reference missing-status" id="missing-status" role="status"></p>
+      </div>
+
+      <div class="bayes-views">
+        <ul class="bayes-legend missing-legend" aria-label="Missing data scatter key">
+          <li class="missing-key-obs">Observed (<span data-tex="R_i=1">Rᵢ = 1</span>)</li>
+          <li class="missing-key-mis">Hidden missing (<span data-tex="R_i=0">Rᵢ = 0</span>)</li>
+          <li class="mix-key-truth-dashed">True <span data-tex="E[Y\mid X]">E[Y | X]</span></li>
+          <li class="mix-key-fit">Complete-case OLS</li>
+        </ul>
+
+        <div class="missing-trio">
+          <figure class="bayes-figure bayes-card">
+            <h3>MCAR</h3>
+            <p><span data-tex="P(R=0\mid X,Y)=p">P(R = 0 | X, Y) = p</span> · uniform random dropout</p>
+            <div id="missing-mcar-plot"></div>
+            <figcaption id="missing-mcar-caption"></figcaption>
+          </figure>
+          <figure class="bayes-figure bayes-card">
+            <h3>MAR</h3>
+            <p><span data-tex="P(R=0\mid X,Y)=P(R=0\mid X)">P(R = 0 | X, Y) = P(R = 0 | X)</span> · depends on observed <span data-tex="X">X</span></p>
+            <div id="missing-mar-plot"></div>
+            <figcaption id="missing-mar-caption"></figcaption>
+          </figure>
+          <figure class="bayes-figure bayes-card">
+            <h3>MNAR</h3>
+            <p><span data-tex="P(R=0\mid X,Y)=P(R=0\mid Y)">P(R = 0 | X, Y) = P(R = 0 | Y)</span> · depends on unobserved <span data-tex="Y">Y</span></p>
+            <div id="missing-mnar-plot"></div>
+            <figcaption id="missing-mnar-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <p class="bayes-reference"><strong>Recommended reading.</strong> D. B. Rubin (1976). <a href="https://doi.org/10.1093/biomet/63.3.581">Inference and Missing Data</a>. <em>Biometrika</em>, 63(3), 581–592 · R. J. A. Little and D. B. Rubin (2019). <em>Statistical Analysis with Missing Data</em> (3rd ed.), Wiley.</p>
+  </section>
+
+  <section id="soi-missing" aria-labelledby="soi-missing-heading">
+    <h2 class="bayes-section-title" id="soi-missing-heading">Scalar-on-Imaging Regression under MNAR</h2>
+    <p>When image eigenfeatures predict dropout alongside unobserved outcomes (MNAR), ignoring the missingness mechanism can <em>erase</em> true active regions and <em>hallucinate</em> false hotspots in inactive areas. Run Bayesian Data Augmentation with exponential tilting to recover the true 2D effect map <span data-tex="\beta(\nu)">β(ν)</span>.</p>
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>HD-FPCA &amp; SoI</strong> <span data-tex="X_i(\nu)=\sum_{k=1}^{4}\xi_{ik}\psi_k(\nu),\quad \beta(\nu)=\sum_{k=1}^{4}\beta_k\psi_k(\nu),\quad Y_i=\sum_{k=1}^{4}\beta_k\xi_{ik}+3Z_i+\varepsilon_i">Xᵢ(ν) = ∑ ξᵢₖ ψₖ(ν), β(ν) = ∑ βₖ ψₖ(ν), Yᵢ = ∑ βₖ ξᵢₖ + 3Zᵢ + εᵢ</span>, with <span data-tex="\xi_{ik},Z_i\overset{\mathrm{iid}}{\sim}\mathcal N(0,1),\ \varepsilon_i\sim\mathcal N(0,3^2),\ \beta=(-1,1,0,0),\ n=400">ξᵢₖ, Zᵢ ∼ N(0, 1), εᵢ ∼ N(0, 3²), β = (−1, 1, 0, 0), n = 400</span> (<span data-tex="Z_i">Zᵢ</span> instrumental variable).</p>
+      <p><strong>Exponential tilting</strong> <span data-tex="\operatorname{logit}P(R_i=0\mid\xi_i,Y_i)=a_r+\sum_{k=1}^{4}\tilde\beta_k\xi_{ik}-\phi\,Y_i,\quad \tilde\beta=(3,-3,3.5,-3.5)">logit P(Rᵢ = 0 | ξᵢ, Yᵢ) = a_r + ∑ β̃ₖ ξᵢₖ − φ Yᵢ, β̃ = (3, −3, 3.5, −3.5)</span> (50% missing; <span data-tex="\phi=0\Rightarrow\text{MAR}">φ = 0 ⇒ MAR</span>).</p>
+      <p><strong>Priors &amp; DA</strong> <span data-tex="\theta_y\sim\mathcal N(\mathbf 0,5^2 I),\ \sigma^2\sim\operatorname{Inv-Gamma}(2,1),\ \theta_r=(a_r,\tilde\beta,\phi)\sim\mathcal N(\mathbf 0,5^2 I)">θ_y ∼ N(0, 5²I), σ² ∼ Inv-Gamma(2, 1), θ_r ∼ N(0, 5²I)</span>; iterates <span data-tex="Y_{\mathrm{mis}}\mid\cdot\to(\theta_y,\sigma^2)\mid\cdot\to\theta_r\mid\cdot">Y_mis | · → (θ_y, σ²) | · → θ_r | ·</span>.</p>
+    </div>
+
+    <div class="bayes-workbench--wide">
+      <div class="bayes-controls soi-controls">
+        <div class="soi-control-row">
+          <div class="bayes-range soi-phi-range">
+            <span><label for="soi-phi">Nonignorability <span data-tex="\phi">φ</span></label> <output id="soi-phi-value" for="soi-phi">1.0</output></span>
+            <input id="soi-phi" type="range" min="0" max="2" step="0.5" value="1">
+          </div>
+          <div class="bayes-utility replication-actions soi-actions">
+            <button type="button" class="bayes-action" id="soi-live">Run live</button>
+            <button type="button" class="bayes-secondary" id="soi-step">Step once</button>
+            <output class="bayes-progress-readout" id="soi-count" aria-live="off">0/100 DA sweeps</output>
+            <button type="button" class="bayes-quiet" id="soi-reset">Reset</button>
+          </div>
+          <fieldset class="bayes-radio-group soi-view-switch" aria-label="Imaging view">
+            <label><input type="radio" name="soi-view" value="maps" checked> Imaging effect map <span data-tex="\beta(\nu)">β(ν)</span></label>
+            <label><input type="radio" name="soi-view" value="fpca"> FPCA basis &amp; coefficients</label>
+          </fieldset>
+        </div>
+        <p class="bayes-reference missing-status" id="soi-status" role="status"></p>
+      </div>
+
+      <div class="bayes-views">
+        <div id="soi-maps-view">
+          <div class="soi-colorbar-row" aria-label="Diverging color scale for voxel effect beta(v)">
+            <span class="soi-cbar-neg">Negative effect <span data-tex="\beta(\nu)&lt;0">β(ν) &lt; 0</span></span>
+            <span class="soi-cbar-track" aria-hidden="true"></span>
+            <span class="soi-cbar-pos">Positive effect <span data-tex="\beta(\nu)&gt;0">β(ν) &gt; 0</span></span>
+          </div>
+          <div class="missing-trio soi-trio">
+            <figure class="bayes-figure bayes-card soi-card">
+              <h3>True imaging effect <span data-tex="\beta(\nu)">β(ν)</span></h3>
+              <p>Main diagonal active (<span data-tex="&lt;0">&lt; 0</span> / <span data-tex="&gt;0">&gt; 0</span>) · Anti-diagonal null (<span data-tex="0">0</span>)</p>
+              <div class="soi-canvas-wrap"><canvas id="soi-true-canvas" aria-label="True 2D imaging effect map"></canvas></div>
+              <figcaption id="soi-true-caption"></figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card soi-card">
+              <h3>Ignorable SoI (<span data-tex="\phi=0">φ = 0</span>)</h3>
+              <p>Bayesian DA ignoring missingness mechanism</p>
+              <div class="soi-canvas-wrap"><canvas id="soi-ign-canvas" aria-label="Ignorable SoI estimated 2D effect map"></canvas></div>
+              <figcaption id="soi-ign-caption"></figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card soi-card">
+              <h3>Nonignorable SoI (Tilting)</h3>
+              <p>Joint Bayesian DA estimating <span data-tex="\phi">φ</span> via instrument <span data-tex="Z_i">Zᵢ</span></p>
+              <div class="soi-canvas-wrap"><canvas id="soi-non-canvas" aria-label="Nonignorable SoI estimated 2D effect map"></canvas></div>
+              <figcaption id="soi-non-caption"></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div id="soi-fpca-view" hidden>
+          <div class="soi-basis-grid">
+            <figure class="bayes-figure bayes-card soi-basis-card">
+              <h4><span data-tex="\psi_1(\nu)">ψ₁(ν)</span> · Upper-left</h4>
+              <div class="soi-canvas-wrap"><canvas id="soi-basis-canvas-0" aria-label="Eigenimage 1: Upper-left patch"></canvas></div>
+              <figcaption>True <span data-tex="\beta_1=-1">β₁ = −1</span></figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card soi-basis-card">
+              <h4><span data-tex="\psi_2(\nu)">ψ₂(ν)</span> · Lower-right</h4>
+              <div class="soi-canvas-wrap"><canvas id="soi-basis-canvas-1" aria-label="Eigenimage 2: Lower-right patch"></canvas></div>
+              <figcaption>True <span data-tex="\beta_2=1">β₂ = 1</span></figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card soi-basis-card">
+              <h4><span data-tex="\psi_3(\nu)">ψ₃(ν)</span> · Upper-right (null)</h4>
+              <div class="soi-canvas-wrap"><canvas id="soi-basis-canvas-2" aria-label="Eigenimage 3: Upper-right null patch"></canvas></div>
+              <figcaption>True <span data-tex="\beta_3=0">β₃ = 0</span></figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card soi-basis-card">
+              <h4><span data-tex="\psi_4(\nu)">ψ₄(ν)</span> · Lower-left (null)</h4>
+              <div class="soi-canvas-wrap"><canvas id="soi-basis-canvas-3" aria-label="Eigenimage 4: Lower-left null patch"></canvas></div>
+              <figcaption>True <span data-tex="\beta_4=0">β₄ = 0</span></figcaption>
+            </figure>
+          </div>
+          <figure class="bayes-figure bayes-card soi-coef-card">
+            <h3>Eigenbasis coefficients <span data-tex="\beta_1,\dots,\beta_4">β₁, …, β₄</span></h3>
+            <ul class="bayes-legend soi-coef-legend" aria-label="Eigenbasis coefficient bar key">
+              <li class="soi-key-truth">True <span data-tex="\beta_k">βₖ</span></li>
+              <li class="soi-key-ign">Ignorable SoI (<span data-tex="\phi=0">φ = 0</span>)</li>
+              <li class="soi-key-non">Nonignorable SoI (Tilting)</li>
+            </ul>
+            <div id="soi-coef-plot"></div>
+            <figcaption id="soi-coef-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <p class="bayes-reference"><strong>Recommended reading.</strong> X. N. Feng, T. F. Li, X. Y. Song, and H. T. Zhu (2020). <a href="https://doi.org/10.1080/01621459.2019.1660174">Scalar-on-Imaging Regression with Nonignorable Non-Responses</a>. <em>Journal of the American Statistical Association</em>, 115(532), 1574–1597 · V. Zipunnikov, B. Caffo, D. M. Yousem, C. Davatzikos, B. S. Schwartz, and C. Crainiceanu (2011). <a href="https://doi.org/10.1016/j.neuroimage.2011.06.038">Functional Principal Component Model for High-Dimensional Brain Imaging</a>. <em>NeuroImage</em>, 58(3), 772–784.</p>
+  </section>
+
+  <h2 class="bayes-advanced-title">Explore further</h2>
+  <details class="bayes-advanced" id="missing-covariates">
+    <summary>Explore Missing Covariates</summary>
+    <div class="bayes-advanced-body">
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>Joint DGP</strong> <span data-tex="X_{i2}\overset{\mathrm{iid}}{\sim}\mathcal N(0,1),\quad X_{i1}\mid X_{i2}\sim\mathcal N(\rho X_{i2},\,1-\rho^2),\quad Y_i\mid X_{i1}\sim\mathcal N(1+1.5X_{i1},\,1.5^2),\quad n=150">Xᵢ₂ ∼ N(0, 1), Xᵢ₁ | Xᵢ₂ ∼ N(ρ Xᵢ₂, 1 − ρ²), Yᵢ | Xᵢ₁ ∼ N(1 + 1.5 Xᵢ₁, 1.5²), n = 150</span>.</p>
+        <p><strong>Missingness on <span data-tex="X_1">X₁</span> (MAR)</strong> <span data-tex="Y_i,X_{i2}">Yᵢ, Xᵢ₂</span> always observed; <span data-tex="\operatorname{logit}P(R_{X,i}=0\mid Y_i)=a_r+1.5(Y_i-1)">logit P(R_{X,i} = 0 | Yᵢ) = a_r + 1.5(Yᵢ − 1)</span> (calibrated to target rate; <span data-tex="0\%\Rightarrow">0% ⇒</span> identical fits).</p>
+        <p><strong>Bayesian Joint Model</strong> <span data-tex="p(Y_i,X_{i1}\mid X_{i2},\beta,\gamma)=p(Y_i\mid X_{i1},\beta,\sigma^2)\,p(X_{i1}\mid X_{i2},\gamma,\tau^2)">p(Yᵢ, Xᵢ₁ | Xᵢ₂) = p(Yᵢ | Xᵢ₁) p(Xᵢ₁ | Xᵢ₂)</span>; Gibbs imputes <span data-tex="X_{i1,\mathrm{mis}}\mid Y_i,X_{i2},\cdot\sim\mathcal N(\mu_i^*,v^*)">X_{i1,mis} | Yᵢ, Xᵢ₂ ∼ N(μᵢ*, v*)</span> horizontally at fixed <span data-tex="Y_i">Yᵢ</span>.</p>
+      </div>
+
+      <div class="bayes-workbench" aria-labelledby="covmis-controls-title">
+        <div class="bayes-controls">
+          <div class="bayes-controls-sticky">
+            <h3 id="covmis-controls-title">Missing covariate controls</h3>
+            <div class="bayes-range">
+              <span><label for="covmis-rate">Missing rate on <span data-tex="X_1">X₁</span></label> <output id="covmis-rate-value" for="covmis-rate">50%</output></span>
+              <input id="covmis-rate" type="range" min="0" max="60" step="5" value="50">
+            </div>
+            <div class="bayes-range">
+              <span><label for="covmis-rho">Auxiliary correlation <span data-tex="\rho">ρ</span></label> <output id="covmis-rho-value" for="covmis-rho">0.5</output></span>
+              <input id="covmis-rho" type="range" min="0" max="0.9" step="0.1" value="0.5">
+            </div>
+            <p class="bayes-reference">Stronger correlation <span data-tex="\rho=\operatorname{Corr}(X_1,X_2)">ρ = Corr(X₁, X₂)</span> narrows the horizontal uncertainty of <span data-tex="X_{1,\mathrm{mis}}">X_{1,mis}</span>.</p>
+            <fieldset class="bayes-radio-group" aria-label="Naive baseline method">
+              <legend>Naive baseline (left)</legend>
+              <label><input type="radio" name="covmis-baseline" value="cc" checked> Complete-case OLS</label>
+              <label><input type="radio" name="covmis-baseline" value="mean"> Mean imputation</label>
+            </fieldset>
+            <label class="missing-toggle covmis-truth-toggle">
+              <input id="covmis-show-truth" type="checkbox">
+              <span>Show true <span data-tex="X_{1,\mathrm{mis}}">X_{1,mis}</span></span>
+            </label>
+            <div class="bayes-utility replication-actions">
+              <div class="bayes-range">
+                <span><label for="covmis-replications">Replications</label> <output id="covmis-replications-value" for="covmis-replications">30</output></span>
+                <input id="covmis-replications" type="range" min="10" max="60" value="30">
+              </div>
+              <button type="button" class="bayes-action" id="covmis-live">Run live</button>
+              <button type="button" class="bayes-secondary" id="covmis-step">Step once</button>
+              <output class="bayes-progress-readout" id="covmis-count" aria-live="off">0/30 replications</output>
+            </div>
+            <div class="bayes-kpi">
+              <p class="bayes-feedback" id="covmis-status" role="status"></p>
+            </div>
+            <div class="bayes-controls-reset">
+              <button type="button" class="bayes-quiet" id="covmis-reset">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bayes-views">
+          <ul class="bayes-legend missing-legend" aria-label="Missing covariate scatter key">
+            <li class="missing-key-obs">Observed <span data-tex="(X_1,Y)">(X₁, Y)</span></li>
+            <li class="missing-key-mis">Missing / imputed <span data-tex="X_{1,\mathrm{mis}}">X_{1,mis}</span></li>
+            <li class="mix-key-truth-dashed">True <span data-tex="E[Y\mid X_1]">E[Y | X₁]</span></li>
+            <li class="mix-key-single-solid">Naive baseline</li>
+            <li class="mix-key-fit">Bayesian Joint Model</li>
+          </ul>
+          <div class="bayes-pair glm-charts ordinal-charts">
+            <figure class="bayes-figure bayes-card">
+              <h3 id="covmis-left-title">Complete-case OLS</h3>
+              <p id="covmis-left-formula"></p>
+              <div id="covmis-left-plot"></div>
+              <figcaption id="covmis-left-caption"></figcaption>
+            </figure>
+            <figure class="bayes-figure bayes-card">
+              <h3>Bayesian Joint Model</h3>
+              <p><span data-tex="p(Y\mid X_1)\,p(X_1\mid X_2)">p(Y | X₁) p(X₁ | X₂)</span> · posterior mean &amp; 95% horizontal CI on <span data-tex="X_{1,\mathrm{mis}}">X_{1,mis}</span></p>
+              <div id="covmis-right-plot"></div>
+              <figcaption id="covmis-right-caption"></figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+
+      <p class="bayes-reference"><strong>Recommended reading.</strong> J. G. Ibrahim, S. R. Lipsitz, and M.-H. Chen (1999). <a href="https://doi.org/10.1111/1467-9868.00170">Missing Covariates in Generalized Linear Mixed Models When the Missing Data Mechanism Is Nonignorable</a>. <em>Journal of the Royal Statistical Society: Series B</em>, 61(1), 173–190.</p>
+    </div>
+  </details>
+
+  <details class="bayes-advanced" id="diffusion-inpainting">
+    <summary>Explore Diffusion Model <span class="fed-recommended">(Optional)</span></summary>
+    <div class="bayes-advanced-body">
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>Data &amp; prior</strong> Fashion-MNIST (<span data-tex="28\times 28">28 × 28</span>, <span data-tex="n_{\mathrm{training}}=1{,}500\ (150/\text{class}),\quad n_{\mathrm{testing}}=4">n_training = 1,500, n_testing = 4</span>); <span data-tex="K=48">K = 48</span> orthonormal PCs, <span data-tex="p_0(z)=\frac{1}{1500}\sum_{m=1}^{1500}\mathcal N(z;\mu_m,\sigma_0^2 I)">p₀(z) = (1/1500) ∑ N(z; μₘ, σ₀²I)</span>.</p>
+        <p><strong>Forward (Encoding, <span data-tex="0\to T">0 → T</span>)</strong> <span data-tex="x_t^{\mathrm{obs}}=\sqrt{\bar\alpha_t}\,x_{\mathrm{obs}}+\sqrt{1-\bar\alpha_t}\,\varepsilon,\quad \varepsilon\sim\mathcal N(0,I)">x_t^obs = √ᾱ_t x_obs + √(1 − ᾱ_t) ε</span>.</p>
+        <p><strong>Reverse &amp; RePaint (Decoding, <span data-tex="T\to 0">T → 0</span>)</strong> Denoises <span data-tex="x_{t-1}^{\mathrm{mis}}">x_{t−1}^mis</span> via exact conditional score <span data-tex="\nabla_{z_t}\log p_t(z_t\mid x_{\mathrm{obs}})">∇ log p_t(z_t | x_obs)</span>, stitches <span data-tex="x_{t-1}=m\odot x_{t-1}^{\mathrm{obs}}+(1-m)\odot x_{t-1}^{\mathrm{mis}}">x_{t−1} = m ⊙ x_{t−1}^obs + (1 − m) ⊙ x_{t−1}^mis</span>, with RePaint resampling jumps.</p>
+      </div>
+
+      <div class="bayes-workbench--wide">
+        <div class="bayes-controls diff-controls">
+          <div class="diff-control-groups">
+            <fieldset class="bayes-radio-group" aria-label="Held-out Fashion-MNIST test item">
+              <legend>Test item</legend>
+              <label><input type="radio" name="diff-item" value="boot" checked> Ankle boot</label>
+              <label><input type="radio" name="diff-item" value="coat"> Coat</label>
+              <label><input type="radio" name="diff-item" value="dress"> Dress</label>
+              <label><input type="radio" name="diff-item" value="trouser"> Trouser</label>
+            </fieldset>
+            <fieldset class="bayes-radio-group" aria-label="Missing mask pattern">
+              <legend>Missing mask</legend>
+              <label><input type="radio" name="diff-mask" value="left_half" checked> Left half</label>
+              <label><input type="radio" name="diff-mask" value="top_half"> Top half</label>
+              <label><input type="radio" name="diff-mask" value="center_box"> Center box</label>
+              <label><input type="radio" name="diff-mask" value="random_60"> Random 60%</label>
+            </fieldset>
+          </div>
+          <div class="bayes-utility replication-actions diff-actions">
+            <button type="button" class="bayes-action" id="diff-live" disabled>Run live</button>
+            <button type="button" class="bayes-secondary" id="diff-step" disabled>Step once</button>
+            <div class="bayes-range diff-steps-range">
+              <span><label for="diff-steps">Diffusion steps <span data-tex="T">T</span></label> <output id="diff-steps-value" for="diff-steps">40</output></span>
+              <input id="diff-steps" type="range" min="10" max="60" step="5" value="40">
+            </div>
+            <output class="bayes-progress-readout" id="diff-step-count" aria-live="off">Ready · t = 0 / 40</output>
+            <label class="missing-toggle diff-truth-toggle">
+              <input id="diff-reveal-truth" type="checkbox">
+              <span>Reveal truth</span>
+            </label>
+            <button type="button" class="bayes-quiet" id="diff-reset" disabled>Reset</button>
+          </div>
+        </div>
+
+        <div class="bayes-views diff-views">
+          <div class="diff-face-grid">
+            <figure class="bayes-figure bayes-card diff-face-card">
+              <div class="diff-card-head">
+                <h3>1. Observed <span data-tex="x_{\mathrm{obs}}">x_obs</span></h3>
+                <span class="diff-phase-pill" data-phase="neutral">Masked</span>
+              </div>
+              <p>Input with missing mask</p>
+              <div class="diff-canvas-wrap"><canvas id="diff-obs-canvas" aria-label="Masked Fashion-MNIST input item"></canvas></div>
+              <figcaption id="diff-obs-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card diff-face-card">
+              <div class="diff-card-head">
+                <h3>2. Forward <span data-tex="x_t^{\mathrm{obs}}">x_t^obs</span></h3>
+                <span class="diff-phase-pill" id="diff-fwd-badge" data-phase="forward">t = 0</span>
+              </div>
+              <p>Noised to level <span data-tex="t">t</span></p>
+              <div class="diff-canvas-wrap"><canvas id="diff-fwd-canvas" aria-label="Forward noised observed item"></canvas></div>
+              <figcaption id="diff-fwd-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card diff-face-card diff-face-card--primary">
+              <div class="diff-card-head">
+                <h3>3. Diffusion Model</h3>
+                <span class="diff-phase-pill" id="diff-rev-badge" data-phase="forward">Waiting</span>
+              </div>
+              <p>Reverse SDE <span data-tex="x_t\to\hat x_0">x_t → x̂₀</span></p>
+              <div class="diff-canvas-wrap"><canvas id="diff-rev-canvas" aria-label="Live diffusion restored item"></canvas></div>
+              <div class="diff-thumbs" role="group" aria-label="Parallel posterior samples">
+                <button type="button" class="diff-thumb-btn is-active" title="Show posterior sample 1">
+                  <canvas id="diff-sample-0"></canvas>
+                  <span>Sample 1</span>
+                </button>
+                <button type="button" class="diff-thumb-btn" title="Show posterior sample 2">
+                  <canvas id="diff-sample-1"></canvas>
+                  <span>Sample 2</span>
+                </button>
+                <button type="button" class="diff-thumb-btn" title="Show posterior sample 3">
+                  <canvas id="diff-sample-2"></canvas>
+                  <span>Sample 3</span>
+                </button>
+              </div>
+              <figcaption id="diff-rev-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card diff-face-card">
+              <div class="diff-card-head">
+                <h3 id="diff-base-title">4. Mean Imputation</h3>
+                <span class="diff-phase-pill" id="diff-base-badge" data-phase="baseline">Baseline</span>
+              </div>
+              <p id="diff-base-subtitle">Pixel mean <span data-tex="\bar x_{\mathrm{mis}}">x̄_mis</span></p>
+              <div class="diff-canvas-wrap"><canvas id="diff-base-canvas" aria-label="Mean imputation or ground truth item"></canvas></div>
+              <figcaption id="diff-base-caption"></figcaption>
+            </figure>
+          </div>
+
+          <div class="bayes-pair diff-sde-pair">
+            <figure class="bayes-figure bayes-card diff-chart-card">
+              <h3>Encoding → Decoding Process</h3>
+              <p>Forward adds noise (<span data-tex="0\to T">0 → T</span>); reverse denoises back (<span data-tex="T\to 0">T → 0</span>)</p>
+              <div class="diff-filmstrip" id="diff-filmstrip" aria-label="Visual filmstrip of forward encoding and reverse decoding"></div>
+              <figcaption id="diff-filmstrip-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card diff-chart-card">
+              <h3>Missing-Region RMSE (<span data-tex="T\to 0">T → 0</span>)</h3>
+              <p>Error drops below Mean Imputation as reverse denoising progresses</p>
+              <div class="diff-chart-wrap"><canvas id="diff-rmse-canvas" aria-label="Missing-region RMSE during reverse denoising"></canvas></div>
+              <figcaption id="diff-rmse-caption"></figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+
+      <p class="bayes-reference"><strong>Recommended reading.</strong> Y. Song, J. Sohl-Dickstein, D. P. Kingma, A. Kumar, S. Ermon, and B. Poole (2021). <a href="https://arxiv.org/abs/2011.13456">Score-Based Generative Modeling through Stochastic Differential Equations</a>. <em>ICLR 2021</em> · A. Lugmayr, M. Danelljan, A. Romero, F. Yu, R. Timofte, and L. Van Gool (2022). <a href="https://doi.org/10.1109/CVPR52688.2022.01117">RePaint: Inpainting using Denoising Diffusion Probabilistic Models</a>. <em>CVPR 2022</em>, pp. 11461–11471 · Dataset: H. Xiao, K. Rasul, and R. Vollgraf (2017), <a href="https://github.com/zalandoresearch/fashion-mnist">Fashion-MNIST</a> (MIT License).</p>
+    </div>
+  </details>
+  <nav class="bayes-chapter-nav" aria-label="Chapter navigation"><a class="button toolbox-card-link" href="ch04.html" rel="prev"><span aria-hidden="true">←</span> Previous chapter</a><a class="button toolbox-card-link bayes-back-to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></nav>
+</article>
+<script src="assets/vendor/d3-7.9.0.min.js" defer></script>
+<script src="assets/vendor/plot-0.6.19.min.js" defer></script>
+<script src="assets/missing-lab.mjs?v=07ed9183e98f" type="module"></script>
+<script src="assets/soi-lab.mjs?v=07ed9183e98f" type="module"></script>
+<script src="assets/covmis-lab.mjs?v=07ed9183e98f" type="module"></script>
+<script src="assets/diffusion-lab.mjs?v=07ed9183e98f" type="module"></script>
+</main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

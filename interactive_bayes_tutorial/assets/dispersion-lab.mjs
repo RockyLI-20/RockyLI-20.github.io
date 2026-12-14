@@ -1,4 +1,4 @@
-import {createPlot, observeResize, playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=b2dea509b014';
+import {createPlot, observeResize, playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=07ed9183e98f';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);

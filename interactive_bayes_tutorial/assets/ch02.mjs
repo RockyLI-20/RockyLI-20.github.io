@@ -1,11 +1,11 @@
-import {betaDensity, betaUpdate, coinExample, countHeads, normalDensity, probability, relativeLikelihood} from './bayes-math.mjs?v=b2dea509b014';
+import {betaDensity, betaUpdate, coinExample, countHeads, normalDensity, probability, relativeLikelihood} from './bayes-math.mjs?v=07ed9183e98f';
 import {
   betaBinomial, discretize, highestDensity, logBayesFactor,
   modelCriteria, quantile, regressionPosteriorSampler, shrinkageModes
-} from './inference-math.mjs?v=b2dea509b014';
-import {setupMcmcLab} from './mcmc-lab.mjs?v=b2dea509b014';
-import {axisMath, betaMath, math, tex} from './math.mjs?v=b2dea509b014';
-import {createPlot, observeResize, playRounds, reducedMotion, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=b2dea509b014';
+} from './inference-math.mjs?v=07ed9183e98f';
+import {setupMcmcLab} from './mcmc-lab.mjs?v=07ed9183e98f';
+import {axisMath, betaMath, math, tex} from './math.mjs?v=07ed9183e98f';
+import {createPlot, observeResize, playRounds, reducedMotion, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=07ed9183e98f';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
@@ -406,8 +406,8 @@ function renderCriteria() {
 function renderLasso() {
   if (!byId('lasso-lab').open) return;
   const lambda = value('lasso-rate');
-  const estimate = [1.6, 2.4];
-  const rho = 0.6;
+  const estimate = [1.5, 3];
+  const rho = 0.5;
   const residualSd = Math.sqrt(1 - rho ** 2);
   const {lasso, ridge} = shrinkageModes(estimate, rho, lambda);
   const angles = range(0, 2 * Math.PI, 160);

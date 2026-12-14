@@ -1,5 +1,5 @@
-import {math} from './math.mjs?v=b2dea509b014';
-import {createPlot, observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=b2dea509b014';
+import {math} from './math.mjs?v=07ed9183e98f';
+import {createPlot, observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=07ed9183e98f';
 import {
   drawTwoPartFromRaw,
   fitSinglePartOls,
@@ -9,7 +9,7 @@ import {
   trueOverallMean,
   truePart1Prob,
   twoPartDomain
-} from './twopart-math.mjs?v=b2dea509b014';
+} from './twopart-math.mjs?v=07ed9183e98f';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);
@@ -39,7 +39,7 @@ if (lab) {
   const xGrid = d3.range(-30, 31).map(i => i / 10);
 
   const rng = d3.randomLcg(620644);
-  const normX = d3.randomNormal.source(rng)(0, 1.2);
+  const normX = d3.randomNormal.source(rng)(0, 1);
   const normZ = d3.randomNormal.source(rng)(0, 1);
   const makeRaw = n => Array.from({length: n}, () => ({x: normX(), u: rng(), z: normZ()}));
   const testRaw = makeRaw(testSize);

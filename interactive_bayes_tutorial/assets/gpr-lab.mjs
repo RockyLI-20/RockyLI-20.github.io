@@ -1,5 +1,5 @@
-import {math} from './math.mjs?v=b2dea509b014';
-import {createPlot, observeResize, playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=b2dea509b014';
+import {math} from './math.mjs?v=07ed9183e98f';
+import {createPlot, observeResize, playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=07ed9183e98f';
 
 const {d3, Plot} = window;
 const byId = suffix => document.getElementById('gpr-' + suffix);

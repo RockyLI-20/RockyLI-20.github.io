@@ -6,14 +6,14 @@ export const mixtureCenter = 6.5;
 
 const presets = {
   2: {
-    weights: [0.42, 0.58],
-    offsets: [-2.0, 1.9],
-    sd: 0.68
+    weights: [0.4, 0.6],
+    offsets: [-2.0, 2.0],
+    sd: 0.5
   },
   3: {
-    weights: [0.24, 0.44, 0.32],
-    offsets: [-2.8, -0.2, 2.65],
-    sd: 0.56
+    weights: [0.25, 0.5, 0.25],
+    offsets: [-2.5, 0.0, 2.5],
+    sd: 0.5
   }
 };
 
@@ -137,7 +137,7 @@ export function gibbsMixtureStep(data, state, rng, {ordered = true, prior = {}} 
   const mu0 = prior.mu0 ?? mixtureCenter;
   const invTau02 = 1 / ((prior.tau0 ?? 3) ** 2);
   const a0 = prior.a0 ?? 2.5;
-  const b0 = prior.b0 ?? 1.2;
+  const b0 = prior.b0 ?? 1.0;
 
   const counts = new Int32Array(k);
   const sums = new Float64Array(k);

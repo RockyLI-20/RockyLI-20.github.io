@@ -1,8 +1,8 @@
-import {normalDensity} from './bayes-math.mjs?v=b2dea509b014';
-import {bananaContours} from './gibbs-math.mjs?v=b2dea509b014';
-import {acceptanceTrend, autocorrelation, effectiveSamples, lag1Autocorrelation, mhMove, targets, tracePoints} from './mcmc-math.mjs?v=b2dea509b014';
-import {math, tex} from './math.mjs?v=b2dea509b014';
-import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=b2dea509b014';
+import {normalDensity} from './bayes-math.mjs?v=07ed9183e98f';
+import {bananaContours} from './gibbs-math.mjs?v=07ed9183e98f';
+import {acceptanceTrend, autocorrelation, effectiveSamples, lag1Autocorrelation, mhMove, targets, tracePoints} from './mcmc-math.mjs?v=07ed9183e98f';
+import {math, tex} from './math.mjs?v=07ed9183e98f';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=07ed9183e98f';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);

@@ -1,10 +1,10 @@
-import {dot} from './core-math.mjs?v=b2dea509b014';
-import {choleskySolver} from './inference-math.mjs?v=b2dea509b014';
+import {dot} from './core-math.mjs?v=07ed9183e98f';
+import {choleskySolver} from './inference-math.mjs?v=07ed9183e98f';
 
 export const noiseSd = 1.0;
 export const signalSd = 3;
 export const lengthScale = 1.0;
-export const trueMean = (x, beta) => beta * Math.sin(x) + 0.3 * x;
+export const trueMean = (x, beta) => beta * Math.sin(x) + 0.5 * x;
 const noiseVariance = noiseSd ** 2;
 
 export function fitBayesianOls(data) {

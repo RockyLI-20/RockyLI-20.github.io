@@ -1,4 +1,4 @@
-import {betaDensity, normalDensity} from './bayes-math.mjs?v=b2dea509b014';
+import {betaDensity, normalDensity} from './bayes-math.mjs?v=07ed9183e98f';
 
 export function betaBinomial(n, a, b) {
   // Neighboring probabilities avoid direct evaluation of binomial coefficients.

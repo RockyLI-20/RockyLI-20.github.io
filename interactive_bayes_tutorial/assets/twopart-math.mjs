@@ -1,9 +1,9 @@
-import {logistic} from './core-math.mjs?v=b2dea509b014';
+import {logistic} from './core-math.mjs?v=07ed9183e98f';
 
 export const twoPartDomain = [-3, 3];
-export const twoPartBeta1 = 1.4; // Part 1 logistic slope for P(Y > 0 | x)
-export const twoPartAlpha2 = 1.1; // Part 2 log-normal intercept
-export const twoPartBeta2 = 0.45; // Part 2 log-normal slope
+export const twoPartBeta1 = 1.5; // Part 1 logistic slope for P(Y > 0 | x)
+export const twoPartAlpha2 = 1.0; // Part 2 log-normal intercept
+export const twoPartBeta2 = 0.5; // Part 2 log-normal slope
 export const twoPartSigma = 0.5;  // Part 2 log-normal residual SD
 
 export function part1Alpha(zeroRate) {

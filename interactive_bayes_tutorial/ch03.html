@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 3. Bayesian Modeling for Mixed Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=b2dea509b014"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 3. Bayesian Modeling for Mixed Data | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=07ed9183e98f"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 3</p>
   <h1>Bayesian Modeling for Mixed Data</h1>
@@ -9,7 +9,7 @@
   <p>Compare linear regression and Poisson GLM across replications (<span data-tex="n_{\mathrm{training}}=50,\ n_{\mathrm{testing}}=25">n_training = 50, n_testing = 25</span>).</p>
   <div class="bayes-model">
     <h3>Model Specification</h3>
-    <p><span data-tex="X\sim\operatorname{Poisson}(3),\quad Y\mid X=x\sim\operatorname{Poisson}(\mu(x)),\quad \log\mu(x)=-0.9+\beta x,\quad n_{\mathrm{training}}=50,\quad n_{\mathrm{testing}}=25">X ∼ Poisson(3), Y | X = x ∼ Poisson(μ(x)), log μ(x) = −0.9 + βx, n_training = 50, n_testing = 25</span>.</p>
+    <p><span data-tex="X\sim\operatorname{Poisson}(3),\quad Y\mid X=x\sim\operatorname{Poisson}(\mu(x)),\quad \log\mu(x)=-1+\beta x,\quad n_{\mathrm{training}}=50,\quad n_{\mathrm{testing}}=25">X ∼ Poisson(3), Y | X = x ∼ Poisson(μ(x)), log μ(x) = −1 + βx, n_training = 50, n_testing = 25</span>.</p>
   </div>
   <div class="bayes-workbench">
     <div class="bayes-controls">
@@ -315,7 +315,7 @@
       <p>Both Cumulative Logit and Multinomial Logit generalize Binary Logistic Regression (<span data-tex="J=2">J = 2</span>) to <span data-tex="J\ge 3">J ≥ 3</span> categories. See how exploiting the natural order of pain levels keeps Cumulative Logit tighter and better on held-out test patients as <span data-tex="J">J</span> grows.</p>
       <div class="bayes-model">
         <h3>Model Specification</h3>
-        <p><strong>DGP</strong> <span data-tex="x\sim\mathcal N(0,1.25^2),\quad Z=\beta x+\varepsilon,\quad \varepsilon\sim\mathrm{Logistic}(0,1),\quad J\in\{2,3,4,5\},\quad \alpha_{J-1}=2,\quad n_{\mathrm{training}}=50,\quad n_{\mathrm{testing}}=50">x ∼ N(0, 1.25²), Z = βx + ε, ε ∼ Logistic(0, 1), J ∈ {2, 3, 4, 5}, α_{J−1} = 2, n_training = 50, n_testing = 50</span>.</p>
+        <p><strong>DGP</strong> <span data-tex="x\sim\mathcal N(0,1),\quad Z=\beta x+\varepsilon,\quad \varepsilon\sim\mathrm{Logistic}(0,1),\quad J\in\{2,3,4,5\},\quad \alpha_{J-1}=2,\quad n_{\mathrm{training}}=50,\quad n_{\mathrm{testing}}=50">x ∼ N(0, 1), Z = βx + ε, ε ∼ Logistic(0, 1), J ∈ {2, 3, 4, 5}, α_{J−1} = 2, n_training = 50, n_testing = 50</span>.</p>
         <p><strong>Cumulative logit (<span data-tex="J">J</span> params)</strong> <span data-tex="\operatorname{logit}P(Y\le j\mid x)=\alpha_j-\beta x,\quad j=1,\dots,J-1">logit P(Y ≤ j | x) = αⱼ − βx, j = 1, …, J−1</span>.</p>
         <p><strong>Multinomial logit (<span data-tex="2(J-1)">2(J−1)</span> params)</strong> <span data-tex="\log\{P(Y=j\mid x)/P(Y=1\mid x)\}=a_j+b_jx,\quad j=2,\dots,J">log{P(Y = j | x) / P(Y = 1 | x)} = aⱼ + bⱼx, j = 2, …, J</span> (<span data-tex="J=2\Rightarrow">J = 2 ⇒</span> Binary Logistic).</p>
       </div>
@@ -329,8 +329,8 @@
             </div>
             <p class="bayes-reference">At <span data-tex="J=2">J = 2</span>, both models degenerate identically to Binary Logistic Regression (2 params vs 2 params).</p>
             <div class="bayes-range">
-              <span><label for="ordinal-slope">True dose effect <span data-tex="\beta">β</span></label> <output id="ordinal-slope-value" for="ordinal-slope">1.80</output></span>
-              <input id="ordinal-slope" type="range" min="0" max="2.5" step="0.05" value="1.8">
+              <span><label for="ordinal-slope">True dose effect <span data-tex="\beta">β</span></label> <output id="ordinal-slope-value" for="ordinal-slope">2.00</output></span>
+              <input id="ordinal-slope" type="range" min="0" max="2.5" step="0.05" value="2">
             </div>
             <div class="bayes-utility replication-actions">
               <div class="bayes-range">
@@ -396,7 +396,7 @@
           <h3>Model Specification</h3>
           <p><span data-tex="y_i=f(x_i)+\varepsilon_i,\quad \varepsilon_i\overset{\mathrm{iid}}{\sim}\mathcal N(0,1),\quad n_{\mathrm{training}}=50,\quad n_{\mathrm{testing}}=25">yᵢ = f(xᵢ) + εᵢ, εᵢ ∼ N(0, 1), n_training = 50, n_testing = 25</span>.</p>
         </div>
-        <p><strong>DGP</strong> <span data-tex="f(x)=\beta\sin(x)+0.3x,\quad x_i\sim\mathrm{Uniform}(-4,4)">f(x) = β sin(x) + 0.3x, xᵢ ∼ Uniform(−4, 4)</span>.</p>
+        <p><strong>DGP</strong> <span data-tex="f(x)=\beta\sin(x)+0.5x,\quad x_i\sim\mathrm{Uniform}(-4,4)">f(x) = β sin(x) + 0.5x, xᵢ ∼ Uniform(−4, 4)</span>.</p>
         <p><strong>Bayesian OLS</strong> <span data-tex="f(x)=\beta_0+\beta_1x,\quad \beta_0\sim\mathcal N(0,3^2),\quad \beta_1\sim\mathcal N(0,1)">f(x) = β₀ + β₁x, β₀ ∼ N(0, 3²), β₁ ∼ N(0, 1)</span>.</p>
         <p><strong>GPR</strong> <span data-tex="f\sim\mathcal{GP}(0,k),\quad k(x,x')=\sigma_f^2\exp\!\left(-\frac{(x-x')^2}{2\ell^2}\right),\quad \sigma_f=3,\ \ell=1">f ∼ GP(0, k), RBF kernel σ_f = 3, ℓ = 1</span>.</p>
       </section>
@@ -455,10 +455,10 @@
 </article>
 <script src="assets/vendor/d3-7.9.0.min.js" defer></script>
 <script src="assets/vendor/plot-0.6.19.min.js" defer></script>
-<script src="assets/ch03.mjs?v=b2dea509b014" type="module"></script>
-<script src="assets/gibbs-lab.mjs?v=b2dea509b014" type="module"></script>
-<script src="assets/glmm-lab.mjs?v=b2dea509b014" type="module"></script>
-<script src="assets/dispersion-lab.mjs?v=b2dea509b014" type="module"></script>
-<script src="assets/ordinal-lab.mjs?v=b2dea509b014" type="module"></script>
-<script src="assets/gpr-lab.mjs?v=b2dea509b014" type="module"></script>
+<script src="assets/ch03.mjs?v=07ed9183e98f" type="module"></script>
+<script src="assets/gibbs-lab.mjs?v=07ed9183e98f" type="module"></script>
+<script src="assets/glmm-lab.mjs?v=07ed9183e98f" type="module"></script>
+<script src="assets/dispersion-lab.mjs?v=07ed9183e98f" type="module"></script>
+<script src="assets/ordinal-lab.mjs?v=07ed9183e98f" type="module"></script>
+<script src="assets/gpr-lab.mjs?v=07ed9183e98f" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

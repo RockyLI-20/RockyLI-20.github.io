@@ -1,5 +1,5 @@
-import {betaDensity, betaUpdate} from './bayes-math.mjs?v=b2dea509b014';
-import {discretize, highestDensity} from './inference-math.mjs?v=b2dea509b014';
+import {betaDensity, betaUpdate} from './bayes-math.mjs?v=07ed9183e98f';
+import {discretize, highestDensity} from './inference-math.mjs?v=07ed9183e98f';
 
 export const currentResponseRate = 10 / 12;
 

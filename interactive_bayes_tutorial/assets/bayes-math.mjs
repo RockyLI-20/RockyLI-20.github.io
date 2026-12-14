@@ -1,4 +1,4 @@
-import {logGamma, logistic} from './core-math.mjs?v=b2dea509b014';
+import {logGamma, logistic} from './core-math.mjs?v=07ed9183e98f';
 
 export const coinExample = 'HHHTHHHHHTHHHHTHH';
 

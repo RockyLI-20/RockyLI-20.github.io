@@ -8,7 +8,7 @@ import {
   posteriorMeanMixture,
   runGibbsMixture,
   trueMixtureSpec
-} from './mixture-math.mjs?v=b2dea509b014';
+} from './mixture-math.mjs?v=07ed9183e98f';
 
 const {d3} = globalThis;
 const trainSize = 140;

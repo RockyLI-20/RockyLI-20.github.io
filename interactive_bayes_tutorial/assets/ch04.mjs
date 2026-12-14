@@ -1,6 +1,6 @@
-import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=b2dea509b014';
-import {math} from './math.mjs?v=b2dea509b014';
-import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=b2dea509b014';
+import {imageSide, partitionClients, roundLimits, weightPixels} from './fedavg-math.mjs?v=07ed9183e98f';
+import {math} from './math.mjs?v=07ed9183e98f';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=07ed9183e98f';
 
 const {d3, Plot} = window;
 const element = name => document.getElementById('fed-' + name);

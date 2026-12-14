@@ -1,4 +1,4 @@
-import {normalPdf} from './mixture-math.mjs?v=b2dea509b014';
+import {normalPdf} from './mixture-math.mjs?v=07ed9183e98f';
 
 export const hmmMeans = [0, 2]; // State 0: Remission, State 1: Relapse
 export const hmmSteps = 60;
