@@ -1,5 +1,5 @@
-import {math, tex} from './math.mjs?v=07ed9183e98f';
-import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=07ed9183e98f';
+import {math, tex} from './math.mjs?v=394abbcf88fe';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=394abbcf88fe';
 import {
   SOI_BASIS_META,
   SOI_DEFAULTS,
@@ -9,7 +9,7 @@ import {
   reconstructBetaMap,
   runSoiDataAugmentation,
   voxelRmse
-} from './soi-math.mjs?v=07ed9183e98f';
+} from './soi-math.mjs?v=394abbcf88fe';
 
 const section = document.getElementById('soi-missing');
 

@@ -1,5 +1,5 @@
-import {logistic} from './core-math.mjs?v=07ed9183e98f';
-import {calibrateLogisticIntercept} from './missing-math.mjs?v=07ed9183e98f';
+import {logistic} from './core-math.mjs?v=394abbcf88fe';
+import {calibrateLogisticIntercept} from './missing-math.mjs?v=394abbcf88fe';
 
 export const COVMIS_DEFAULTS = Object.freeze({
   n: 150,

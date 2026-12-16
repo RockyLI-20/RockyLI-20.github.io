@@ -1,0 +1,319 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 7. Bayesian Additive Regression Trees (BART) | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=394abbcf88fe"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+  <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
+  <p class="bayes-context">STAT 6206 · Chapter 7</p>
+  <h1>Bayesian Additive Regression Trees (BART)</h1>
+  <p class="bayes-lead">Turn a single overfit deep tree into a sum of shallow regularized trees—and compare how both models behave across repeated training samples.</p>
+  <noscript><p>Enable JavaScript to run the experiments.</p></noscript>
+
+  <section id="bart-sum-trees" aria-labelledby="bart-sum-trees-heading">
+    <h2 class="bayes-section-title" id="bart-sum-trees-heading">How BART Works: Sum of Shallow Trees</h2>
+    <p>A single deep regression tree chases noise with high variance. BART replaces it with a sum of <span data-tex="J">J</span> shallow regularized trees fitted by Bayesian Backfitting MCMC.</p>
+
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>Data</strong> <span data-tex="X_i\overset{\mathrm{iid}}{\sim}\operatorname{Unif}(-2,2),\quad Y_i=f(X_i)+\varepsilon_i,\quad f(x)=2\sin(1.5\,x)+0.5\,x^2-0.5,\quad \varepsilon_i\overset{\mathrm{iid}}{\sim}\mathcal N(0,0.5^2)">Xᵢ ∼ Unif(−2, 2), Yᵢ = f(Xᵢ) + εᵢ, f(x) = 2 sin(1.5 x) + 0.5 x² − 0.5, εᵢ ∼ N(0, 0.5²)</span>, <span data-tex="n_{\mathrm{training}}=400,\ n_{\mathrm{testing}}=200">n_training = 400, n_testing = 200</span>.</p>
+      <p><strong>BART prior</strong> <span data-tex="f(x)=\bar Y+\sum_{j=1}^J g(x;\mathcal T_j,\mathcal M_j)">f(x) = Ȳ + ∑ g(x; T_j, M_j)</span>, split prob <span data-tex="0.95(1+d)^{-2}">0.95 (1 + d)⁻²</span>, leaf prior <span data-tex="\mu_{jl}\sim\mathcal N(0,\sigma_\mu^2)">μ_jl ∼ N(0, σ_μ²)</span> with <span data-tex="\sigma_\mu=c_\mu/(k\sqrt{J})">σ_μ = c_μ / (k √J)</span>.</p>
+      <p><strong>Comparison</strong> Each replication draws a fresh training set and fits <strong>Single Regression Tree</strong> (greedy CART) vs <strong>BART</strong> (Bayesian Backfitting MCMC). At <span data-tex="J=1">J = 1</span>, BART reduces to a single Bayesian tree.</p>
+    </div>
+
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <h3>BART controls</h3>
+
+        <div class="bayes-range">
+          <span><label for="bart-trees">Number of trees <span data-tex="J">J</span></label> <output id="bart-trees-value" for="bart-trees">15</output></span>
+          <input id="bart-trees" type="range" min="1" max="30" step="1" value="15">
+          <p class="bayes-help" id="bart-trees-help"></p>
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="bart-k">Leaf shrinkage <span data-tex="k">k</span></label> <output id="bart-k-value" for="bart-k">2.0</output></span>
+          <input id="bart-k" type="range" min="0.5" max="4" step="0.5" value="2">
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="bart-reps">Replications</label> <output id="bart-reps-value" for="bart-reps">30</output></span>
+          <input id="bart-reps" type="range" min="10" max="100" step="10" value="30">
+        </div>
+
+        <div class="bayes-utility replication-actions">
+          <button type="button" class="bayes-action" id="bart-live">Run live</button>
+          <button type="button" class="bayes-secondary" id="bart-step">Step once</button>
+        </div>
+        <output class="bayes-progress-readout med-progress" id="bart-count" aria-live="off">0/30 replications</output>
+
+        <p class="bayes-help med-status" id="bart-status" role="status"></p>
+
+        <button type="button" class="bayes-quiet" id="bart-reset">Reset</button>
+      </div>
+
+      <div class="bayes-views">
+        <ul class="bayes-legend med-legend" aria-label="BART comparison key">
+          <li class="med-key-truth">True <span data-tex="f(x)">f(x)</span></li>
+          <li class="med-key-conv">Single Regression Tree</li>
+          <li class="med-key-lat">BART</li>
+          <li class="bart-key-train">Held-out test data</li>
+        </ul>
+
+        <div class="bayes-pair dml-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Single Regression Tree</h3>
+            <p>Deep greedy CART across replications</p>
+            <div class="med-canvas-wrap">
+              <canvas id="bart-cart-canvas" aria-label="Single deep CART fits stacked across replications"></canvas>
+            </div>
+            <figcaption id="bart-cart-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>BART</h3>
+            <p id="bart-fit-subtitle"></p>
+            <div class="med-canvas-wrap">
+              <canvas id="bart-fit-canvas" aria-label="BART posterior mean fits stacked across replications"></canvas>
+            </div>
+            <figcaption id="bart-fit-caption"></figcaption>
+          </figure>
+        </div>
+
+        <div class="bayes-pair dml-pair bart-tree-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Single Deep Tree Structure</h3>
+            <p>Unregularized splits chasing noise</p>
+            <div class="bart-svg-wrap">
+              <svg id="bart-cart-tree-svg" viewBox="0 0 380 170" role="img" aria-label="Deep binary tree structure of CART fit"></svg>
+            </div>
+            <figcaption id="bart-cart-tree-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>BART Tree Structure</h3>
+            <p>Sum of shallow trees with shrunk leaves <span data-tex="\mu_{jl}">μ_jl</span></p>
+            <div class="bart-svg-wrap">
+              <svg id="bart-ensemble-tree-svg" viewBox="0 0 420 170" role="img" aria-label="Shallow binary trees from BART ensemble"></svg>
+            </div>
+            <figcaption id="bart-ensemble-tree-caption"></figcaption>
+          </figure>
+        </div>
+
+        <div class="bayes-pair dml-pair bart-tree-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Test RMSE vs Trees <span data-tex="J">J</span></h3>
+            <p>Scales dynamically to slider <span data-tex="J">J</span></p>
+            <div class="med-canvas-wrap">
+              <canvas id="bart-rmse-canvas" aria-label="BART held-out Test RMSE up to current number of trees J"></canvas>
+            </div>
+            <figcaption id="bart-rmse-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>Backfitting MCMC Trace (<span data-tex="\sigma^{(t)}">σ^(t)</span>)</h3>
+            <p>Residual SD converging to true <span data-tex="\sigma=0.5">σ = 0.5</span></p>
+            <div class="med-canvas-wrap">
+              <canvas id="bart-trace-canvas" aria-label="BART Backfitting MCMC residual standard deviation trace"></canvas>
+            </div>
+            <figcaption id="bart-trace-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <p class="bayes-reference"><strong>Recommended reading.</strong> H. A. Chipman, E. I. George, and R. E. McCulloch (2010). <a href="https://doi.org/10.1214/09-AOAS285">BART: Bayesian Additive Regression Trees</a>. <em>The Annals of Applied Statistics</em>, 4(1), 266–298 · T. Hastie and R. Tibshirani (2000). <a href="https://doi.org/10.1214/ss/1009212815">Bayesian Backfitting</a>. <em>Statistical Science</em>, 15(3), 196–223.</p>
+  </section>
+
+  <section id="bart-hte" aria-labelledby="bart-hte-heading">
+    <h2 class="bayes-section-title" id="bart-hte-heading">Heterogeneous Treatment Effects: ATE vs CATE(<span data-tex="x">x</span>)</h2>
+    <p>One overall average treatment effect (ATE) can hide opposite outcomes across subgroups. A two-BART model separates baseline prognosis <span data-tex="\mu(x)">μ(x)</span> from individualized treatment effects <span data-tex="\tau(x)">τ(x)</span>.</p>
+
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>Data</strong> <span data-tex="X_i\overset{\mathrm{iid}}{\sim}\operatorname{Unif}(-2,2),\quad P(A_i=1\mid X_i)=\operatorname{logit}^{-1}(c\,X_i),\quad Y_i=\mu(X_i)+\tau(X_i)\,A_i+\varepsilon_i">Xᵢ ∼ Unif(−2, 2), P(Aᵢ = 1 | Xᵢ) = logit⁻¹(c Xᵢ), Yᵢ = μ(Xᵢ) + τ(Xᵢ) Aᵢ + εᵢ</span>, with <span data-tex="\mu(x)=1.5\sin(x)+0.5\,x^2,\ \tau(x)=1.0+h\tanh(1.5\,x),\ \varepsilon_i\sim\mathcal N(0,0.5^2),\ n=300">μ(x) = 1.5 sin(x) + 0.5 x², τ(x) = 1.0 + h tanh(1.5 x), εᵢ ∼ N(0, 0.5²), n = 300</span>.</p>
+      <p><strong>Two-BART model</strong> <span data-tex="\mu(x)=\sum_{j=1}^{12}g_1(x;\mathcal T_j,\mathcal M_j)">μ(x) = ∑ g₁</span> adjusts for nonlinear confounding while <span data-tex="\tau(x)=\sum_{h=1}^{8}g_2(x;\tilde{\mathcal T}_h,\tilde{\mathcal M}_h)">τ(x) = ∑ g₂</span> estimates CATE with stronger leaf shrinkage (<span data-tex="k_\tau=3.0">k_τ = 3.0</span>). At <span data-tex="h=0">h = 0</span>, <span data-tex="\tau(x)\equiv 1.0">τ(x) ≡ 1.0</span> is homogeneous.</p>
+      <p><strong>Heterogeneity evidence</strong> <span data-tex="D_i=P(\tau(x_i)>\bar\tau\mid\mathcal D),\quad D_i^*=\max\{1-2D_i,\,2D_i-1\}">Dᵢ = P(τ(xᵢ) &gt; τ̄ | D), Dᵢ* = max{1 − 2 Dᵢ, 2 Dᵢ − 1}</span>; <span data-tex="D_i^*>0.8">Dᵢ* &gt; 0.8</span> / <span data-tex="0.95">0.95</span> flags mild / strong heterogeneity.</p>
+    </div>
+
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <h3>HTE controls</h3>
+
+        <div class="bayes-range">
+          <span><label for="hte-het">Heterogeneity <span data-tex="h">h</span></label> <output id="hte-het-value" for="hte-het">1.5</output></span>
+          <input id="hte-het" type="range" min="0" max="2" step="0.5" value="1.5">
+          <p class="bayes-help" id="hte-het-help"></p>
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="hte-conf">Confounding <span data-tex="c">c</span></label> <output id="hte-conf-value" for="hte-conf">1.0</output></span>
+          <input id="hte-conf" type="range" min="0" max="1.5" step="0.5" value="1">
+          <p class="bayes-help"><span data-tex="\operatorname{logit}P(A=1\mid x)=c\,x">logit P(A = 1 | x) = c x</span></p>
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="hte-reps">Replications</label> <output id="hte-reps-value" for="hte-reps">30</output></span>
+          <input id="hte-reps" type="range" min="10" max="60" step="10" value="30">
+        </div>
+
+        <div class="bayes-utility replication-actions">
+          <button type="button" class="bayes-action" id="hte-live">Run live</button>
+          <button type="button" class="bayes-secondary" id="hte-step">Step once</button>
+        </div>
+        <output class="bayes-progress-readout med-progress" id="hte-count" aria-live="off">0/30 replications</output>
+
+        <p class="bayes-help med-status" id="hte-status" role="status"></p>
+
+        <button type="button" class="bayes-quiet" id="hte-reset">Reset</button>
+      </div>
+
+      <div class="bayes-views">
+        <ul class="bayes-legend med-legend" aria-label="HTE comparison key">
+          <li class="med-key-truth">True <span data-tex="\tau(x)">τ(x)</span></li>
+          <li class="med-key-conv">Constant ATE Model</li>
+          <li class="med-key-lat">BART for HTE</li>
+        </ul>
+
+        <div class="bayes-pair dml-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Constant ATE Model</h3>
+            <p>Flat <span data-tex="\hat{\bar\tau}">τ̂̄</span> across replications</p>
+            <div class="med-canvas-wrap">
+              <canvas id="hte-ate-curve-canvas" aria-label="Constant ATE flat estimates stacked across replications"></canvas>
+            </div>
+            <figcaption id="hte-ate-curve-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>BART for HTE</h3>
+            <p>Individualized <span data-tex="\hat\tau(x)">τ̂(x)</span> across replications</p>
+            <div class="med-canvas-wrap">
+              <canvas id="hte-cate-canvas" aria-label="BART conditional average treatment effect curves stacked across replications"></canvas>
+            </div>
+            <figcaption id="hte-cate-caption"></figcaption>
+          </figure>
+        </div>
+
+        <div class="bayes-pair dml-pair bart-tree-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Sorted Individual Effects (ATE)</h3>
+            <p>Identical prediction <span data-tex="\hat{\bar\tau}">τ̂̄</span> for all 50 patients</p>
+            <div class="med-canvas-wrap">
+              <canvas id="hte-ate-cat-canvas" aria-label="Constant ATE identical individual treatment effects across 50 patients"></canvas>
+            </div>
+            <figcaption id="hte-ate-cat-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>Sorted Individual Effects (BART)</h3>
+            <p>50 patients sorted by <span data-tex="\hat\tau(x_i)">τ̂(xᵢ)</span> · hover/click any row</p>
+            <div class="med-canvas-wrap">
+              <canvas id="hte-caterpillar-canvas" aria-label="BART sorted individual treatment effects caterpillar plot with 95% credible intervals"></canvas>
+            </div>
+            <figcaption id="hte-caterpillar-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <p class="bayes-reference"><strong>Recommended reading.</strong> P. R. Hahn, J. S. Murray, and C. M. Carvalho (2020). <a href="https://doi.org/10.1214/19-BA1195">Bayesian Regression Tree Models for Causal Inference: Regularization, Confounding, and Heterogeneous Effects</a>. <em>Bayesian Analysis</em>, 15(3), 965–1056 · N. C. Henderson et al. (2020). <a href="https://doi.org/10.1093/biostatistics/kxy028">Individualized Treatment Effects with Censored Data via Fully Nonparametric Bayesian Accelerated Failure Time Models</a>. <em>Biostatistics</em>, 21(1), 50–68 · R. Q. Sun and X. Y. Song (2023). <em>Bayesian Analysis</em>.</p>
+  </section>
+
+  <h2 class="bayes-advanced-title">Explore further</h2>
+
+  <details class="bayes-advanced" id="bart-med-lab">
+    <summary>Explore BART for Mediation Analysis</summary>
+    <div class="bayes-advanced-body">
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>Data</strong> <span data-tex="X_i\overset{\mathrm{iid}}{\sim}\operatorname{Unif}(-2,2),\ P(A_i=1\mid X_i)=\operatorname{logit}^{-1}(c\,X_i),\ n_{\mathrm{training}}=300">Xᵢ ∼ Unif(−2, 2), P(Aᵢ = 1 | Xᵢ) = logit⁻¹(c Xᵢ), n_training = 300</span>; <span data-tex="M_i=0.5\,X_i^2+\tau_M(X_i)A_i+\varepsilon_{M,i}">Mᵢ = 0.5 Xᵢ² + τ_M(Xᵢ) Aᵢ + ε_{M,i}</span>, <span data-tex="Y_i=\sin(X_i)+1.0\,M_i+\tau_Y(X_i)A_i+\varepsilon_{Y,i}">Yᵢ = sin(Xᵢ) + 1.0 Mᵢ + τ_Y(Xᵢ) Aᵢ + ε_{Y,i}</span>, with <span data-tex="\varepsilon_{M,i},\varepsilon_{Y,i}\sim\mathcal N(0,0.5^2)">ε_M, ε_Y ∼ N(0, 0.5²)</span>.</p>
+        <p><strong>Heterogeneous pathways</strong> <span data-tex="\Omega_{\mathrm{DE}}(x)=\tau_Y(x)=1.0-0.5\,h\tanh(1.5\,x)">Ω_DE(x) = 1.0 − 0.5 h tanh(1.5 x)</span> and <span data-tex="\Omega_{\mathrm{IE}}(x)=1.0\,\tau_M(x)=1.0+h\tanh(1.5\,x)">Ω_IE(x) = 1.0 + h tanh(1.5 x)</span>. At <span data-tex="h=0">h = 0</span>, both pathways are homogeneous constants (<span data-tex="1.0">1.0</span>).</p>
+        <p><strong>Comparison</strong> <strong>Linear Mediation</strong> estimates one flat direct and indirect average vs <strong>Two-Stage BART Mediation</strong>, which fits covariate-dependent BARTs <span data-tex="(\hat\tau_M(x),\hat\tau_Y(x))">(τ̂_M(x), τ̂_Y(x))</span> for individualized path-specific effects.</p>
+      </div>
+
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <h3>BART mediation controls</h3>
+
+          <div class="bayes-range">
+            <span><label for="bmed-het">Path heterogeneity <span data-tex="h">h</span></label> <output id="bmed-het-value" for="bmed-het">1.5</output></span>
+            <input id="bmed-het" type="range" min="0" max="1.5" step="0.5" value="1.5">
+          </div>
+
+          <div class="bayes-range">
+            <span><label for="bmed-conf">Confounding <span data-tex="c">c</span></label> <output id="bmed-conf-value" for="bmed-conf">1.0</output></span>
+            <input id="bmed-conf" type="range" min="0" max="1.5" step="0.5" value="1">
+          </div>
+
+          <div class="bayes-range">
+            <span><label for="bmed-reps">Replications</label> <output id="bmed-reps-value" for="bmed-reps">30</output></span>
+            <input id="bmed-reps" type="range" min="10" max="50" step="10" value="30">
+          </div>
+
+          <div class="bayes-utility replication-actions">
+            <button type="button" class="bayes-action" id="bmed-live">Run live</button>
+            <button type="button" class="bayes-secondary" id="bmed-step">Step once</button>
+          </div>
+          <output class="bayes-progress-readout med-progress" id="bmed-count" aria-live="off">0/30 replications</output>
+
+          <p class="bayes-help med-status" id="bmed-status" role="status"></p>
+
+          <button type="button" class="bayes-quiet" id="bmed-reset">Reset</button>
+        </div>
+
+        <div class="bayes-views">
+          <ul class="bayes-legend med-legend" aria-label="BART mediation key">
+            <li class="med-key-truth">True pathway <span data-tex="\Omega(x)">Ω(x)</span></li>
+            <li class="med-key-conv">Linear Mediation</li>
+            <li class="med-key-lat">BART Mediation</li>
+          </ul>
+
+          <div class="bayes-pair dml-pair">
+            <figure class="bayes-figure bayes-card">
+              <h3>Conditional Direct Effect <span data-tex="\Omega_{\mathrm{DE}}(x)">Ω_DE(x)</span></h3>
+              <p>Direct pathway <span data-tex="A\to Y">A → Y</span> across replications</p>
+              <div class="med-canvas-wrap">
+                <canvas id="bmed-dir-canvas" aria-label="Conditional direct effect curves across replications comparing Linear Mediation vs BART"></canvas>
+              </div>
+              <figcaption id="bmed-dir-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card">
+              <h3>Conditional Indirect Effect <span data-tex="\Omega_{\mathrm{IE}}(x)">Ω_IE(x)</span></h3>
+              <p>Mediated pathway <span data-tex="A\to M\to Y">A → M → Y</span> across replications</p>
+              <div class="med-canvas-wrap">
+                <canvas id="bmed-ind-canvas" aria-label="Conditional indirect effect curves across replications comparing Linear Mediation vs BART"></canvas>
+              </div>
+              <figcaption id="bmed-ind-caption"></figcaption>
+            </figure>
+          </div>
+
+          <div class="bayes-pair dml-pair bart-tree-pair">
+            <figure class="bayes-figure bayes-card">
+              <h3>Individual Direct Effects <span data-tex="\hat\Omega_{i,A\to Y}">Ω̂_{i,A→Y}</span></h3>
+              <p>Distribution across 300 patients (Rep 1)</p>
+              <div class="med-canvas-wrap">
+                <canvas id="bmed-hist-dir-canvas" aria-label="Histogram of individual BART direct effects compared against Linear Mediation constant average"></canvas>
+              </div>
+              <figcaption id="bmed-hist-dir-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card">
+              <h3>Individual Indirect Effects <span data-tex="\hat\Omega_{i,A\to M\to Y}">Ω̂_{i,A→M→Y}</span></h3>
+              <p>Distribution across 300 patients (Rep 1)</p>
+              <div class="med-canvas-wrap">
+                <canvas id="bmed-hist-ind-canvas" aria-label="Histogram of individual BART indirect effects compared against Linear Mediation constant average"></canvas>
+              </div>
+              <figcaption id="bmed-hist-ind-caption"></figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+
+      <p class="bayes-reference"><strong>Recommended reading.</strong> R. Q. Sun and X. Y. Song (2024). <a href="https://doi.org/10.1007/s11222-023-10339-8">Bayesian tree-based heterogeneous mediation analysis with a time-to-event outcome</a>. <em>Statistics and Computing</em>, 34, 24 · K. Imai, L. Keele, and T. Yamamoto (2010). <a href="https://doi.org/10.1214/10-STS321">Identification, Inference and Sensitivity Analysis for Causal Mediation Effects</a>. <em>Statistical Science</em>, 25(1), 51–71.</p>
+    </div>
+  </details>
+  <nav class="bayes-chapter-nav" aria-label="Chapter navigation"><a class="button toolbox-card-link" href="ch06.html" rel="prev"><span aria-hidden="true">←</span> Previous chapter</a><a class="button toolbox-card-link" href="ch08.html" rel="next">Next chapter <span aria-hidden="true">→</span></a><a class="button toolbox-card-link bayes-back-to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></nav>
+</article>
+<script src="assets/vendor/d3-7.9.0.min.js" defer></script>
+<script src="assets/vendor/plot-0.6.19.min.js" defer></script>
+<script src="assets/bart-lab.mjs?v=394abbcf88fe" type="module"></script>
+<script src="assets/bart-hte-lab.mjs?v=394abbcf88fe" type="module"></script>
+<script src="assets/bart-med-lab.mjs?v=394abbcf88fe" type="module"></script>
+</main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

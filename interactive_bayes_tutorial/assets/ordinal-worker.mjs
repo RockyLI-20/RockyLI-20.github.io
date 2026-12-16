@@ -1,5 +1,5 @@
 import './vendor/d3-7.9.0.min.js';
-import {fitCumulativeLogit, fitMultinomialLogit, ordinalCutpoints} from './ordinal-math.mjs?v=07ed9183e98f';
+import {fitCumulativeLogit, fitMultinomialLogit, ordinalCutpoints} from './ordinal-math.mjs?v=394abbcf88fe';
 
 const {d3} = globalThis;
 const trainingSize = 50;

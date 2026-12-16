@@ -1,6 +1,6 @@
-import {betaMath, math} from './math.mjs?v=07ed9183e98f';
-import {currentResponseRate, powerPriorPosterior} from './power-prior-math.mjs?v=07ed9183e98f';
-import {createPlot, observeResize} from './tutorial-ui.mjs?v=07ed9183e98f';
+import {betaMath, math} from './math.mjs?v=394abbcf88fe';
+import {currentResponseRate, powerPriorPosterior} from './power-prior-math.mjs?v=394abbcf88fe';
+import {createPlot, observeResize} from './tutorial-ui.mjs?v=394abbcf88fe';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);

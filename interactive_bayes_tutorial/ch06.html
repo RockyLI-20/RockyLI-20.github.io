@@ -1,0 +1,372 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 6. Bayesian Causal Mediation Analysis | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=394abbcf88fe"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+  <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
+  <p class="bayes-context">STAT 6206 · Chapter 6</p>
+  <h1>Bayesian Causal Mediation Analysis</h1>
+  <p class="bayes-lead">Decompose an exposure’s total effect into direct and indirect pathways—and see how noisy proxy indicators bias ordinary regression when the true mediator is latent.</p>
+  <noscript><p>Enable JavaScript to run the experiments.</p></noscript>
+
+  <section id="latent-mediator" aria-labelledby="latent-mediator-heading">
+    <h2 class="bayes-section-title" id="latent-mediator-heading">Why Use a Latent Mediator?</h2>
+    <p>When a latent mediator <span data-tex="M">M</span> is measured only through noisy indicators <span data-tex="V_1,V_2,V_3">V₁, V₂, V₃</span>, ordinary linear regression shrinks the indirect effect toward zero and inflates the direct effect.</p>
+
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>Structural model</strong> <span data-tex="S_i\overset{\mathrm{iid}}{\sim}\operatorname{Bern}(0.5),\quad M_i=\beta_s S_i+\epsilon_i,\quad Y_i=\gamma_s S_i+\gamma_m M_i+\eta_i">Sᵢ ∼ Bern(0.5), Mᵢ = β_s Sᵢ + εᵢ, Yᵢ = γ_s Sᵢ + γ_m Mᵢ + ηᵢ</span>, with <span data-tex="\beta_s=1.0,\ \epsilon_i,\eta_i\overset{\mathrm{iid}}{\sim}\mathcal N(0,1),\ \Delta_{\mathrm{TE}}=\gamma_s+\gamma_m\beta_s=2.0,\ n=400">β_s = 1.0, εᵢ, ηᵢ ∼ N(0, 1), Δ_TE = γ_s + γ_m β_s = 2.0, n = 400</span>.</p>
+      <p><strong>Measurement model</strong> <span data-tex="V_{ik}=M_i+\zeta_{ik}\ (k=1,2,3),\quad \zeta_{ik}\overset{\mathrm{iid}}{\sim}\mathcal N(0,\sigma_\zeta^2)">Vᵢₖ = Mᵢ + ζᵢₖ (k = 1, 2, 3), ζᵢₖ ∼ N(0, σ_ζ²)</span>. At <span data-tex="\sigma_\zeta=0">σ_ζ = 0</span>, <span data-tex="V_{ik}=M_i">Vᵢₖ = Mᵢ</span> and both models coincide.</p>
+      <p><strong>Models</strong> <strong>Ordinary Linear Regression</strong> fits <span data-tex="V_k">Vₖ</span> on <span data-tex="S">S</span> and <span data-tex="Y">Y</span> on <span data-tex="(S,V_1,V_2,V_3)">(S, V₁, V₂, V₃)</span>, shrinking <span data-tex="\widehat{\Delta}_{\mathrm{IE}}\to\kappa\,\Delta_{\mathrm{IE}}">Δ̂_IE → κ Δ_IE</span> with <span data-tex="\kappa=(1+\sigma_\zeta^2/3)^{-1}">κ = (1 + σ_ζ²/3)⁻¹</span>. <strong>Latent Mediator Joint Model</strong> uses conjugate Gibbs DA (<span data-tex="\mathcal N(0,10^2)">N(0, 10²)</span>, <span data-tex="\operatorname{Inv-Gamma}(0.5,0.5)">Inv-Gamma(0.5, 0.5)</span>) to sample <span data-tex="M_i\mid V_i,S_i,Y_i,\theta">Mᵢ | Vᵢ, Sᵢ, Yᵢ, θ</span> jointly.</p>
+    </div>
+
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <h3>Mediation controls</h3>
+
+        <div class="bayes-range">
+          <span><label for="med-sigma">Measurement noise <span data-tex="\sigma_\zeta">σ_ζ</span></label> <output id="med-sigma-value" for="med-sigma">1.5</output></span>
+          <input id="med-sigma" type="range" min="0" max="2" step="0.1" value="1.5">
+          <p class="bayes-help" id="med-sigma-help"></p>
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="med-share">True indirect share</label> <output id="med-share-value" for="med-share">50%</output></span>
+          <input id="med-share" type="range" min="0" max="100" step="10" value="50">
+          <p class="bayes-help" id="med-share-help"></p>
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="med-reps">Replications</label> <output id="med-reps-value" for="med-reps">30</output></span>
+          <input id="med-reps" type="range" min="10" max="60" step="5" value="30">
+        </div>
+
+        <div class="bayes-utility replication-actions">
+          <button type="button" class="bayes-action" id="med-live">Run live</button>
+          <button type="button" class="bayes-secondary" id="med-step">Step once</button>
+        </div>
+        <output class="bayes-progress-readout med-progress" id="med-count" aria-live="off">0/30 replications</output>
+
+        <p class="bayes-help med-status" id="med-status" role="status"></p>
+
+        <button type="button" class="bayes-quiet" id="med-reset">Reset</button>
+      </div>
+
+      <div class="bayes-views">
+        <div class="bayes-card med-dag-card">
+          <div class="med-dag-head">
+            <h3>Causal Pathway</h3>
+            <fieldset class="bayes-radio-group med-path-switch" aria-label="Highlight causal pathway">
+              <label><input type="radio" name="med-path" value="all" checked> All</label>
+              <label><input type="radio" name="med-path" value="direct"> Direct</label>
+              <label><input type="radio" name="med-path" value="indirect"> Indirect</label>
+              <label><input type="radio" name="med-path" value="total"> Total</label>
+            </fieldset>
+          </div>
+          <div class="med-dag-wrap">
+            <svg id="med-dag-svg" viewBox="0 0 640 214" role="img" aria-label="Causal mediation DAG with exposure S, latent mediator M measured by V1, V2, V3, and outcome Y"></svg>
+          </div>
+          <p class="med-dag-formula" id="med-dag-formula"></p>
+        </div>
+
+        <ul class="bayes-legend med-legend" aria-label="Mediation comparison chart key">
+          <li class="med-key-truth">True effect</li>
+          <li class="med-key-conv">Ordinary Linear Regression</li>
+          <li class="med-key-lat">Latent Mediator Joint Model</li>
+        </ul>
+
+        <div class="bayes-pair med-compare-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Ordinary Linear Regression</h3>
+            <p>Regress <span data-tex="Y">Y</span> directly on <span data-tex="(S,V_1,V_2,V_3)">(S, V₁, V₂, V₃)</span></p>
+            <div class="med-canvas-wrap"><canvas id="med-conv-canvas" aria-label="Ordinary linear regression mediation estimates across replications"></canvas></div>
+            <figcaption id="med-conv-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>Latent Mediator Joint Model</h3>
+            <p>Bayesian Gibbs DA on <span data-tex="(S,V_1,V_2,V_3,Y)">(S, V₁, V₂, V₃, Y)</span></p>
+            <div class="med-canvas-wrap"><canvas id="med-lat-canvas" aria-label="Latent mediator joint Bayesian estimates across replications"></canvas></div>
+            <figcaption id="med-lat-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <p class="bayes-reference"><strong>Recommended reading.</strong> S. Sun, H. Zhou, and X. Song (2021). <a href="https://doi.org/10.1080/10705511.2021.1904400">Bayesian Causal Mediation Analysis with Latent Mediators and Survival Outcome</a>. <em>Structural Equation Modeling</em>, 28(5), 778–790 · K. Imai, L. Keele, and T. Yamamoto (2010). <a href="https://doi.org/10.1214/10-STS321">Identification, Inference and Sensitivity Analysis for Causal Mediation Effects</a>. <em>Statistical Science</em>, 25(1), 51–71.</p>
+  </section>
+
+  <section id="cure-mediation" aria-labelledby="cure-mediation-heading">
+    <h2 class="bayes-section-title" id="cure-mediation-heading">Standard Cox PH vs Mixture Cox PH Cure Model</h2>
+    <p>Standard Cox PH forces survival toward zero. When a cured fraction (<span data-tex="G=1">G = 1</span>) exists, Mixture Cox PH Cure decouples long-term cure incidence <span data-tex="\pi(x)">π(x)</span> from uncured latency <span data-tex="S_u(t\mid x)">S_u(t | x)</span>.</p>
+
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>Data</strong> <span data-tex="X_i\in\{0,1\}">Xᵢ ∈ {0, 1}</span> (<span data-tex="n_{\mathrm{training}}=300">n_training = 300</span>, 150 per arm), <span data-tex="G_i\mid X_i=x\sim\operatorname{Bern}(\pi_x)">Gᵢ | Xᵢ = x ∼ Bern(π_x)</span> (<span data-tex="G_i=1">Gᵢ = 1</span> cured, <span data-tex="G_i=0">Gᵢ = 0</span> uncured), <span data-tex="T_i^*\mid(G_i=0,X_i=x)\sim\operatorname{Exp}(0.5\,e^{\beta x})">Tᵢ* | (Gᵢ = 0, Xᵢ = x) ∼ Exp(0.5 e^{βx})</span>, <span data-tex="C_i\sim\operatorname{Unif}(6,10)">Cᵢ ∼ Unif(6, 10)</span>.</p>
+      <p><strong>Mixture survival</strong> <span data-tex="S(t\mid x)=\pi_x+(1-\pi_x)\exp(-0.5\,e^{\beta x}t)">S(t | x) = π_x + (1 − π_x) exp(−0.5 e^{βx} t)</span> with <span data-tex="\pi_1=\pi_0+\Delta\pi">π₁ = π₀ + Δπ</span>.</p>
+      <p><strong>Comparison</strong> Each replication fits <strong>Standard Cox PH</strong> (<span data-tex="\pi\equiv 0">π ≡ 0</span>) vs <strong>Mixture Cox PH Cure</strong> (EM) on the same censored cohort. At <span data-tex="\pi_0=\Delta\pi=0\%">π₀ = Δπ = 0%</span>, both models coincide.</p>
+    </div>
+
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <h3>Cure model controls</h3>
+
+        <div class="bayes-range">
+          <span><label for="cure-pi0">Control cure <span data-tex="\pi_0">π₀</span></label> <output id="cure-pi0-value" for="cure-pi0">20%</output></span>
+          <input id="cure-pi0" type="range" min="0" max="40" step="10" value="20">
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="cure-dpi">Cure gain <span data-tex="\Delta\pi">Δπ</span></label> <output id="cure-dpi-value" for="cure-dpi">+30%</output></span>
+          <input id="cure-dpi" type="range" min="0" max="40" step="10" value="30">
+          <p class="bayes-help">Incidence: <span data-tex="\pi_1=\pi_0+\Delta\pi">π₁ = π₀ + Δπ</span></p>
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="cure-beta">Uncured log-HR <span data-tex="\beta">β</span></label> <output id="cure-beta-value" for="cure-beta">-0.5</output></span>
+          <input id="cure-beta" type="range" min="-1" max="0" step="0.5" value="-0.5">
+          <p class="bayes-help">Latency: <span data-tex="\lambda_1=0.5\,e^{\beta}">λ₁ = 0.5 e^β</span></p>
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="cure-reps">Replications</label> <output id="cure-reps-value" for="cure-reps">30</output></span>
+          <input id="cure-reps" type="range" min="10" max="60" step="10" value="30">
+        </div>
+
+        <div class="bayes-utility replication-actions">
+          <button type="button" class="bayes-action" id="cure-live">Run live</button>
+          <button type="button" class="bayes-secondary" id="cure-step">Step once</button>
+        </div>
+        <output class="bayes-progress-readout med-progress" id="cure-count" aria-live="off">0/30 replications</output>
+
+        <p class="bayes-help cure-status" id="cure-status" role="status"></p>
+
+        <button type="button" class="bayes-quiet" id="cure-reset">Reset</button>
+      </div>
+
+      <div class="bayes-views">
+        <ul class="bayes-legend cure-legend" aria-label="Cox vs Mixture Cure key">
+          <li class="cure-key-t1-true">True <span data-tex="S(t\mid X=1)">S(t | X = 1)</span></li>
+          <li class="cure-key-t0-true">True <span data-tex="S(t\mid X=0)">S(t | X = 0)</span></li>
+          <li class="cure-key-t1-fit">Fitted <span data-tex="X=1">X = 1</span></li>
+          <li class="cure-key-t0-fit">Fitted <span data-tex="X=0">X = 0</span></li>
+        </ul>
+
+        <div class="bayes-pair dml-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Standard Cox PH</h3>
+            <p>Assumes <span data-tex="\pi\equiv 0">π ≡ 0</span> across replications</p>
+            <div class="med-canvas-wrap">
+              <canvas id="cure-cox-canvas" aria-label="Standard Cox PH survival curves stacked across replications"></canvas>
+            </div>
+            <figcaption id="cure-cox-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>Mixture Cox PH Cure</h3>
+            <p>Models cure <span data-tex="\pi_x">π_x</span> and uncured <span data-tex="S_u(t\mid x)">S_u(t | x)</span></p>
+            <div class="med-canvas-wrap">
+              <canvas id="cure-mix-canvas" aria-label="Mixture Cox PH Cure survival curves stacked across replications"></canvas>
+            </div>
+            <figcaption id="cure-mix-caption"></figcaption>
+          </figure>
+        </div>
+
+        <div class="bayes-pair dml-pair bart-tree-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Incidence vs Latency Components</h3>
+            <p>Cure plateau <span data-tex="\pi_x">π_x</span> separated from uncured <span data-tex="S_u(t)">S_u(t)</span></p>
+            <div class="med-canvas-wrap">
+              <canvas id="cure-comp-canvas" aria-label="Comparison of cure incidence bars and uncured latency survival curves"></canvas>
+            </div>
+            <figcaption id="cure-comp-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>PH Diagnostic: <span data-tex="\ln(-\ln S(t))">ln(−ln S(t))</span></h3>
+            <p>Parallel lines under Cox PH vs bending under cure</p>
+            <div class="med-canvas-wrap">
+              <canvas id="cure-ph-canvas" aria-label="Log minus log survival plot illustrating proportional hazards violation when cure fraction is positive"></canvas>
+            </div>
+            <figcaption id="cure-ph-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <p class="bayes-reference"><strong>Recommended reading.</strong> Y. Peng and K. B. G. Dear (2000). <a href="https://doi.org/10.1111/j.0006-341X.2000.00237.x">A Nonparametric Mixture Model for Cure Rate Estimation</a>. <em>Biometrics</em>, 56(1), 237–243 · H. Zhou and X. Song (2021). <a href="https://doi.org/10.1177/09622802211022408">Bayesian Mediation Analysis for Mixture Cox Proportional Hazards Cure Model</a>. <em>Statistical Methods in Medical Research</em>, 30(6), 1554–1572.</p>
+  </section>
+
+  <h2 class="bayes-advanced-title">Explore further</h2>
+
+  <details class="bayes-advanced" id="cure-status-lab">
+    <summary>Explore Partially Latent Cure Status</summary>
+    <div class="bayes-advanced-body">
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>Cohort DGP</strong> <span data-tex="G_i\overset{\mathrm{iid}}{\sim}\operatorname{Bern}(\pi)">Gᵢ ∼ Bern(π)</span> (<span data-tex="G_i=1">Gᵢ = 1</span> cured, <span data-tex="G_i=0">Gᵢ = 0</span> uncured), <span data-tex="T_i^*\mid(G_i=0)\sim\operatorname{Exp}(\lambda)">Tᵢ* | (Gᵢ = 0) ∼ Exp(λ)</span>, <span data-tex="C_i\sim\operatorname{Unif}(1.2,12),\ n=120">Cᵢ ∼ Unif(1.2, 12), n = 120</span>.</p>
+        <p><strong>Models</strong> <strong>Standard Cox PH</strong> ignores cure (<span data-tex="\pi\equiv 0,\ \hat S(t)=e^{-\hat\lambda_{\mathrm{Cox}} t}">π ≡ 0, Ŝ(t) = e⁻λ̂t</span>). <strong>Mixture Cox PH Cure</strong> fits <span data-tex="(\hat\pi,\hat\lambda)">(π̂, λ̂)</span> via EM: <span data-tex="\hat S(t)=\hat\pi+(1-\hat\pi)e^{-\hat\lambda t}">Ŝ(t) = π̂ + (1 − π̂) e⁻λ̂t</span>.</p>
+        <p><strong>Posterior cure</strong> <span data-tex="\delta_i=1\Rightarrow P(G_i=1\mid T_i,\delta_i=1)=0">δᵢ = 1 ⇒ P(Gᵢ = 1 | Tᵢ, δᵢ = 1) = 0</span>; <span data-tex="\delta_i=0\Rightarrow P(G_i=1\mid T_i,\delta_i=0)=\dfrac{\hat\pi}{\hat\pi+(1-\hat\pi)e^{-\hat\lambda T_i}}">δᵢ = 0 ⇒ P(Gᵢ = 1 | Tᵢ, δᵢ = 0) = π̂ / (π̂ + (1 − π̂) e⁻λ̂ᵀⁱ)</span>.</p>
+      </div>
+
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <h3>Cure status controls</h3>
+
+          <div class="bayes-range">
+            <span><label for="cs-pi">True cure <span data-tex="\pi">π</span></label> <output id="cs-pi-value" for="cs-pi">35%</output></span>
+            <input id="cs-pi" type="range" min="0" max="70" step="5" value="35">
+          </div>
+
+          <div class="bayes-range">
+            <span><label for="cs-lambda">Uncured hazard <span data-tex="\lambda">λ</span></label> <output id="cs-lambda-value" for="cs-lambda">0.5</output></span>
+            <input id="cs-lambda" type="range" min="0.2" max="1.0" step="0.1" value="0.5">
+          </div>
+
+          <div class="bayes-utility replication-actions">
+            <button type="button" class="bayes-action" id="cs-sample">Sample <span data-tex="G_i">Gᵢ</span></button>
+            <button type="button" class="bayes-secondary" id="cs-clear-draw" disabled>Show prob</button>
+          </div>
+
+          <label class="missing-toggle cs-reveal-toggle">
+            <input id="cs-reveal" type="checkbox">
+            <span>Reveal true <span data-tex="G_i">Gᵢ</span></span>
+          </label>
+
+          <p class="bayes-help med-status" id="cs-status" role="status"></p>
+
+          <button type="button" class="bayes-quiet" id="cs-reset">Reset</button>
+        </div>
+
+        <div class="bayes-views">
+          <ul class="bayes-legend med-legend" aria-label="Cure status key">
+            <li class="cs-key-true">True <span data-tex="S(t)">S(t)</span></li>
+            <li class="cs-key-km">Kaplan-Meier</li>
+            <li class="cs-key-cox">Standard Cox PH</li>
+            <li class="cs-key-post">Mixture Cure / <span data-tex="P(G=1)">P(G = 1)</span></li>
+          </ul>
+
+          <div class="bayes-pair dml-pair">
+            <figure class="bayes-figure bayes-card">
+              <h3>Standard Cox PH vs Mixture Cure</h3>
+              <p>Fitted on same cohort (<span data-tex="n=120">n = 120</span>)</p>
+              <div class="cure-canvas-wrap cure-drag-wrap">
+                <canvas id="cs-fit-canvas" aria-label="Standard Cox PH vs Mixture Cure survival curves on simulated cohort"></canvas>
+              </div>
+              <figcaption id="cs-fit-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card">
+              <h3>Posterior Cure Probability</h3>
+              <p><span data-tex="P(G=1\mid T,\delta=0)">P(G = 1 | T, δ = 0)</span> &amp; <span data-tex="\hat S_u(T)">Ŝ_u(T)</span> · click sample or drag</p>
+              <div class="cure-canvas-wrap cure-drag-wrap">
+                <canvas id="cs-curve-canvas" aria-label="Posterior cure probability P(G=1 | T, delta=0) vs follow-up time T"></canvas>
+              </div>
+              <figcaption id="cs-curve-caption"></figcaption>
+            </figure>
+          </div>
+
+          <figure class="bayes-figure bayes-card cs-cohort-card">
+            <h3>Observed Cohort <span data-tex="(T_i,\delta_i)">(Tᵢ, δᵢ)</span></h3>
+            <p>Click any censored sample (<span data-tex="\delta_i=0">δᵢ = 0</span>) to inspect <span data-tex="P(G_i=1\mid T_i,\delta_i=0)">P(Gᵢ = 1 | Tᵢ, δᵢ = 0)</span></p>
+            <div class="cure-canvas-wrap">
+              <canvas id="cs-cohort-canvas" aria-label="Clickable observed survival cohort swimmer plot"></canvas>
+            </div>
+            <figcaption id="cs-cohort-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <p class="bayes-reference"><strong>Recommended reading.</strong> H. Zhou and X. Song (2021). <a href="https://doi.org/10.1177/09622802211022408">Bayesian Mediation Analysis for Mixture Cox Proportional Hazards Cure Model</a>. <em>Statistical Methods in Medical Research</em>, 30(6), 1554–1572.</p>
+    </div>
+  </details>
+
+  <details class="bayes-advanced" id="dml-lab">
+    <summary>Explore Double Machine Learning <span class="fed-recommended">(Optional)</span></summary>
+    <div class="bayes-advanced-body">
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>Partially linear model</strong> <span data-tex="X_i\overset{\mathrm{iid}}{\sim}\operatorname{Unif}(-2,2),\quad D_i=m_0(X_i)+\nu_i,\quad Y_i=\theta_0 D_i+g_0(X_i)+\varepsilon_i">Xᵢ ∼ Unif(−2, 2), Dᵢ = m₀(Xᵢ) + νᵢ, Yᵢ = θ₀ Dᵢ + g₀(Xᵢ) + εᵢ</span>, with <span data-tex="\theta_0=1.0,\ m_0(x)=g_0(x)=c\big[\sin(\tfrac{\pi}{2}x)+0.5\cos(\pi x)\big],\ \nu_i,\varepsilon_i\overset{\mathrm{iid}}{\sim}\mathcal N(0,1),\ n=300">θ₀ = 1.0, m₀(x) = g₀(x) = c[sin(πx/2) + 0.5 cos(πx)], νᵢ, εᵢ ∼ N(0, 1), n = 300</span>.</p>
+        <p><strong>Nuisance learner</strong> 15-feature Fourier Ridge (<span data-tex="\lambda">λ</span>) fits <span data-tex="\hat g,\hat m,\hat\ell">ĝ, m̂, ℓ̂</span>.</p>
+        <p><strong>Estimators</strong> <strong>Naive Plug-in ML</strong> uses non-orthogonal <span data-tex="\hat\theta=(\sum D_i^2)^{-1}\sum D_i(Y_i-\hat g(X_i))">θ̂ = (∑ Dᵢ²)⁻¹ ∑ Dᵢ (Yᵢ − ĝ(Xᵢ))</span> (<span data-tex="O(\lambda)">O(λ)</span> bias). <strong>Double ML</strong> partials out 5-fold residuals <span data-tex="\tilde D_i=D_i-\hat m^{(-k)}(X_i),\ \tilde Y_i=Y_i-\hat\ell^{(-k)}(X_i)">D̃ᵢ = Dᵢ − m̂⁽⁻ᵏ⁾(Xᵢ), Ỹᵢ = Yᵢ − ℓ̂⁽⁻ᵏ⁾(Xᵢ)</span>, giving <span data-tex="\hat\theta_{\mathrm{DML}}=(\sum \tilde D_i^2)^{-1}\sum \tilde D_i \tilde Y_i">θ̂_DML = (∑ D̃ᵢ²)⁻¹ ∑ D̃ᵢ Ỹᵢ</span> (<span data-tex="O(\lambda^2)">O(λ²)</span> orthogonal bias).</p>
+      </div>
+
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <h3>DML controls</h3>
+
+          <div class="bayes-range">
+            <span><label for="dml-conf">Confounding <span data-tex="c">c</span></label> <output id="dml-conf-value" for="dml-conf">1.5</output></span>
+            <input id="dml-conf" type="range" min="0" max="2" step="0.5" value="1.5">
+          </div>
+
+          <div class="bayes-range">
+            <span><label for="dml-lambda">Regularization <span data-tex="\lambda">λ</span></label> <output id="dml-lambda-value" for="dml-lambda">15</output></span>
+            <input id="dml-lambda" type="range" min="0" max="40" step="5" value="15">
+          </div>
+
+          <div class="bayes-range">
+            <span><label for="dml-reps">Replications</label> <output id="dml-reps-value" for="dml-reps">60</output></span>
+            <input id="dml-reps" type="range" min="20" max="100" step="10" value="60">
+          </div>
+
+          <div class="bayes-utility replication-actions">
+            <button type="button" class="bayes-action" id="dml-live">Run live</button>
+            <button type="button" class="bayes-secondary" id="dml-step">Step once</button>
+          </div>
+          <output class="bayes-progress-readout med-progress" id="dml-count" aria-live="off">0/60 replications</output>
+
+          <p class="bayes-help med-status" id="dml-status" role="status"></p>
+
+          <button type="button" class="bayes-quiet" id="dml-reset">Reset</button>
+        </div>
+
+        <div class="bayes-views">
+          <ul class="bayes-legend med-legend" aria-label="Double ML chart key">
+            <li class="med-key-truth">True <span data-tex="\theta_0=1.0">θ₀ = 1.0</span></li>
+            <li class="med-key-conv">Naive Plug-in ML</li>
+            <li class="med-key-lat">Double ML</li>
+          </ul>
+
+          <div class="bayes-pair dml-pair">
+            <figure class="bayes-figure bayes-card">
+              <h3>Naive Plug-in ML</h3>
+              <p>Non-orthogonal <span data-tex="D_i(Y_i-\hat g(X_i))">Dᵢ (Yᵢ − ĝ(Xᵢ))</span></p>
+              <div class="med-canvas-wrap"><canvas id="dml-naive-hist" aria-label="Sampling distribution of Naive Plug-in ML estimates"></canvas></div>
+              <figcaption id="dml-naive-hist-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card">
+              <h3>Double ML</h3>
+              <p>Orthogonal <span data-tex="\tilde D_i\tilde Y_i">D̃ᵢ Ỹᵢ</span> with 5-fold cross-fitting</p>
+              <div class="med-canvas-wrap"><canvas id="dml-orth-hist" aria-label="Sampling distribution of Double ML estimates"></canvas></div>
+              <figcaption id="dml-orth-hist-caption"></figcaption>
+            </figure>
+          </div>
+
+          <div class="bayes-pair dml-pair dml-scatter-pair">
+            <figure class="bayes-figure bayes-card">
+              <h3>Raw Data <span data-tex="(D,Y)">(D, Y)</span></h3>
+              <p>Confounded scatter &amp; Naive slope</p>
+              <div class="med-canvas-wrap"><canvas id="dml-raw-scatter" aria-label="Raw confounded treatment-outcome scatter"></canvas></div>
+              <figcaption id="dml-raw-scatter-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card">
+              <h3>Orthogonalized <span data-tex="(\tilde D,\tilde Y)">(D̃, Ỹ)</span></h3>
+              <p>Out-of-fold residuals &amp; DML slope</p>
+              <div class="med-canvas-wrap"><canvas id="dml-res-scatter" aria-label="Cross-fitted residualized treatment-outcome scatter"></canvas></div>
+              <figcaption id="dml-res-scatter-caption"></figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+
+      <p class="bayes-reference"><strong>Recommended reading.</strong> V. Chernozhukov, D. Chetverikov, M. Demirer, E. Duflo, C. Hansen, W. Newey, and J. Robins (2018). <a href="https://doi.org/10.1111/ectj.12097">Double/Debiased Machine Learning for Treatment and Structural Parameters</a>. <em>The Econometrics Journal</em>, 21(1), C1–C68.</p>
+    </div>
+  </details>
+  <nav class="bayes-chapter-nav" aria-label="Chapter navigation"><a class="button toolbox-card-link" href="ch05.html" rel="prev"><span aria-hidden="true">←</span> Previous chapter</a><a class="button toolbox-card-link" href="ch07.html" rel="next">Next chapter <span aria-hidden="true">→</span></a><a class="button toolbox-card-link bayes-back-to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></nav>
+</article>
+<script src="assets/vendor/d3-7.9.0.min.js" defer></script>
+<script src="assets/vendor/plot-0.6.19.min.js" defer></script>
+<script src="assets/latent-med-lab.mjs?v=394abbcf88fe" type="module"></script>
+<script src="assets/cure-med-lab.mjs?v=394abbcf88fe" type="module"></script>
+<script src="assets/cure-status-lab.mjs?v=394abbcf88fe" type="module"></script>
+<script src="assets/dml-lab.mjs?v=394abbcf88fe" type="module"></script>
+</main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

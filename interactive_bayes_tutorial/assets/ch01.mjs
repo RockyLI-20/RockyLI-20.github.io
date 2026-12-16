@@ -1,9 +1,9 @@
 import {
   betaDensity, betaUpdate, countHeads, logOdds, logOddsDensity, relativeLikelihood
-} from './bayes-math.mjs?v=07ed9183e98f';
-import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=07ed9183e98f';
-import {axisMath, betaMath, math, tex} from './math.mjs?v=07ed9183e98f';
-import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=07ed9183e98f';
+} from './bayes-math.mjs?v=394abbcf88fe';
+import {clopperPearson, discretize, highestDensity} from './inference-math.mjs?v=394abbcf88fe';
+import {axisMath, betaMath, math, tex} from './math.mjs?v=394abbcf88fe';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=394abbcf88fe';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);
@@ -312,25 +312,6 @@ function renderObjective() {
   }
 }
 
-function renderCoordinates() {
-  if (!byId('coordinates').open) return;
-  const cutoff = value('cutoff');
-  const transformed = logOdds(cutoff);
-  write('cutoff-value', cutoff.toFixed(2));
-  writeMath('coordinate-summary', math(tex`P(\theta\le ${cutoff.toFixed(2)}) = P(\gamma\le ${transformed.toFixed(2)}) = ${percent(cutoff).slice(0, -1)}\%`) + '.');
-  for (const {id, axis, fn, threshold} of [
-    {id: 'probability-plot', axis: probAxis, fn: () => 1, threshold: cutoff},
-    {id: 'log-odds-plot', axis: {domain: [-8, 8], label: 'Log-odds', symbol: tex`\gamma`}, fn: logOddsDensity, threshold: transformed}
-  ]) {
-    const [low, high] = axis.domain;
-    draw(id, `Density on the ${axis.label} scale, ${percent(cutoff)} below the cutoff`, axis, densityAxis, [
-      Plot.areaY(points(grid(low, threshold), fn), {x: 'x', y: 'y', fill: posteriorColor, fillOpacity: 0.2}),
-      line(points(grid(low, high), fn), posteriorColor),
-      reference(threshold, evidenceColor)
-    ], 245);
-  }
-}
-
 function simulateTosses(count, animate = false) {
   const bias = value('coin-bias');
   tosses.push(...Array.from({length: count}, () => random() < bias ? 'H' : 'T'));
@@ -423,12 +404,6 @@ byId('objective-reset').addEventListener('click', () => {
   byId('objective-prior').value = 'uniform';
   renderObjective();
 });
-byId('coordinates').addEventListener('toggle', renderCoordinates);
-byId('cutoff').addEventListener('input', renderCoordinates);
-byId('coordinates-reset').addEventListener('click', () => {
-  byId('cutoff').value = byId('cutoff').defaultValue;
-  renderCoordinates();
-});
 byId('growth-limit').addEventListener('input', () => {
   stopGrowth();
   renderCoin();
@@ -458,7 +433,6 @@ observeResize(document.querySelector('.bayes-page'), () => {
   renderSmallSample();
   renderCoin();
   renderObjective();
-  renderCoordinates();
 });
 stopGrowth();
 renderSmallSample();

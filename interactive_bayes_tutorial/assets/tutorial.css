@@ -929,3 +929,413 @@
 @media (max-width: 480px) {
   .diff-face-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Chapter 6: Bayesian Causal Mediation Analysis */
+.med-progress {
+  display: block;
+  margin: .35rem 0 .4rem;
+}
+.med-status {
+  margin: .2rem 0 .75rem;
+  min-height: 2.5em;
+  line-height: 1.4;
+}
+.med-dag-card {
+  margin-bottom: .85rem;
+}
+.med-dag-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .9rem;
+  margin-bottom: .45rem;
+}
+.med-dag-head h3 {
+  margin: 0;
+}
+.med-path-switch {
+  margin: 0;
+  padding: .2rem .5rem;
+  font-size: .86rem;
+  background: var(--control-bg);
+}
+.med-path-switch label {
+  padding: .15rem .3rem;
+  cursor: pointer;
+}
+.med-dag-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.med-dag-wrap svg {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+  font-family: inherit;
+}
+.med-dag-formula {
+  margin: .45rem 0 0;
+  padding-top: .5rem;
+  border-top: 1px solid var(--rule);
+  font-size: .92rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.med-dag-formula strong {
+  color: var(--ink);
+}
+.med-legend {
+  margin: 0 0 .7rem;
+}
+.bayes-legend .med-key-truth::before {
+  border-top: 2px dashed var(--evidence);
+}
+.bayes-legend .med-key-conv::before {
+  border-top: 5px solid var(--prior);
+  opacity: .75;
+  border-radius: 2px;
+}
+.bayes-legend .med-key-lat::before {
+  border-top: 5px solid var(--posterior);
+  opacity: .78;
+  border-radius: 2px;
+}
+.med-compare-pair .bayes-figure {
+  display: flex;
+  flex-direction: column;
+}
+.med-compare-pair .bayes-figure > p {
+  min-height: 2.2em;
+}
+.med-compare-pair figcaption {
+  margin-top: auto;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.med-canvas-wrap {
+  width: 100%;
+  margin: .2rem 0 .35rem;
+}
+.med-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.med-bias-warn {
+  color: var(--prior);
+  font-weight: 700;
+}
+.med-bias-ok {
+  color: var(--posterior);
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .med-compare-pair .bayes-figure > p {
+    min-height: 0;
+  }
+}
+
+#cure-mediation {
+  margin-top: 2.5rem;
+}
+.cure-scale-group {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: .9rem;
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+}
+.cure-status {
+  margin: .3rem 0 .75rem;
+  min-height: 2.2em;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.cure-legend {
+  margin: 0 0 .65rem;
+}
+.bayes-legend .cure-key-direct::before {
+  border-top: 5px solid var(--prior);
+  border-radius: 2px;
+}
+.bayes-legend .cure-key-mediated::before {
+  border-top: 5px solid #b57f24;
+  border-radius: 2px;
+}
+.bayes-legend .cure-key-cure::before {
+  border-top: 5px solid var(--posterior);
+  border-radius: 2px;
+}
+.bayes-legend .cure-key-horizon::before {
+  border-top: 2px dashed var(--evidence);
+}
+.bayes-legend .cure-key-t1-true::before {
+  border-top: 2.2px dashed #1f6c70;
+}
+.bayes-legend .cure-key-t0-true::before {
+  border-top: 2.2px dashed #b24c38;
+}
+.bayes-legend .cure-key-t1-fit::before {
+  border-top: 2.4px solid #1f6c70;
+}
+.bayes-legend .cure-key-t0-fit::before {
+  border-top: 2.4px solid #b24c38;
+}
+.cure-surv-card {
+  margin-bottom: .9rem;
+}
+.cure-canvas-wrap {
+  width: 100%;
+  margin: .2rem 0 .35rem;
+}
+.cure-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cure-drag-wrap canvas {
+  cursor: ew-resize;
+  touch-action: none;
+}
+.cure-bottom-pair .bayes-figure {
+  display: flex;
+  flex-direction: column;
+}
+.cure-bottom-pair .bayes-figure > p {
+  min-height: 2.2em;
+}
+.cure-bottom-pair figcaption {
+  margin-top: auto;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.cure-decomp-bars {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .7rem;
+  flex: 1 1 auto;
+  padding: .45rem 0 .55rem;
+}
+.cure-bar-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 5.1rem;
+  align-items: center;
+  gap: .55rem;
+  padding: .22rem .3rem;
+  border-radius: 4px;
+  font-size: .88rem;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 140ms ease;
+}
+.cure-bar-row[data-path] {
+  cursor: pointer;
+}
+.cure-bar-row.is-active {
+  background: var(--tint);
+}
+.cure-bar-label {
+  text-align: right;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.cure-bar-track {
+  display: block;
+  height: .72rem;
+  border-radius: 3px;
+  background: var(--control-bg);
+  overflow: hidden;
+}
+.cure-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transition: width 120ms ease;
+}
+.cure-bar-val {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cure-bar-val strong {
+  color: var(--ink);
+}
+.cure-bar-total {
+  margin-top: .2rem;
+  padding-top: .55rem;
+  border-top: 1px solid var(--rule);
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .cure-bottom-pair .bayes-figure > p {
+    min-height: 0;
+  }
+}
+
+.dml-pair .bayes-figure {
+  display: flex;
+  flex-direction: column;
+}
+.dml-pair .bayes-figure > p {
+  min-height: 1.75em;
+}
+.dml-pair figcaption {
+  margin-top: auto;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.dml-scatter-pair {
+  margin-top: .85rem;
+}
+@media (max-width: 860px) {
+  .dml-pair .bayes-figure > p {
+    min-height: 0;
+  }
+}
+
+.cs-reveal-toggle {
+  margin: .35rem 0 .25rem;
+}
+.cs-cohort-card {
+  margin-top: .85rem;
+}
+.bayes-legend .cs-key-true::before {
+  border-top: 2px dashed var(--evidence);
+}
+.bayes-legend .cs-key-km::before {
+  border-top: 1.8px solid #9aa0a6;
+}
+.bayes-legend .cs-key-cox::before {
+  border-top: 2.4px solid var(--prior);
+}
+.bayes-legend .cs-key-post::before {
+  border-top: 2.5px solid var(--posterior);
+}
+
+/* Chapter 7: Bayesian Additive Regression Trees (BART) */
+.bayes-legend .bart-key-train::before {
+  width: .45rem;
+  height: .45rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: .55;
+  vertical-align: .08em;
+}
+.bart-tree-pair {
+  margin-top: .85rem;
+}
+.bart-svg-wrap {
+  width: 100%;
+  margin: .2rem 0 .35rem;
+}
+.bart-svg-wrap svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: inherit;
+}
+#bart-hte {
+  margin-top: 2.5rem;
+}
+
+/* Chapter 8: Generative Adversarial Network (GAN) */
+.gan-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: .12rem;
+  box-sizing: border-box;
+}
+.gan-radio-group label {
+  cursor: pointer;
+}
+#gan-dsteps-wrap.is-disabled {
+  opacity: .52;
+}
+.bayes-legend .gan-key-real::before {
+  width: .5rem;
+  height: .5rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--evidence);
+  vertical-align: .05em;
+}
+.bayes-legend .gan-key-fake::before {
+  width: .5rem;
+  height: .5rem;
+  border: 0;
+  border-radius: 50%;
+  background: #1f6c70;
+  vertical-align: .05em;
+}
+.bayes-legend .gan-key-dreal::before {
+  width: .7rem;
+  height: .45rem;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(36, 108, 112, .68);
+  vertical-align: .05em;
+}
+.bayes-legend .gan-key-dfake::before {
+  width: .7rem;
+  height: .45rem;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(194, 86, 62, .68);
+  vertical-align: .05em;
+}
+.bayes-legend .gan-key-push::before {
+  border-top: 2.4px solid #b87614;
+}
+
+#cgan-lab {
+  margin-top: 2.5rem;
+}
+.cgan-digit-field {
+  margin-bottom: .85rem;
+}
+.cgan-field-label {
+  display: block;
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: .35rem;
+}
+.cgan-digit-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .35rem;
+  margin-bottom: .3rem;
+}
+.cgan-digit-btn {
+  appearance: none;
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  background: var(--lab);
+  color: var(--ink);
+  font: 700 .95rem/1 "Source Sans 3", sans-serif;
+  padding: .5rem 0;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.cgan-digit-btn:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.cgan-digit-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.cgan-resample-btn {
+  margin-bottom: .9rem;
+}
+.bayes-legend .cgan-key-badge::before {
+  display: none;
+}
+.cman-forest-card {
+  margin-top: .85rem;
+}

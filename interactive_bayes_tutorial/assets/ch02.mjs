@@ -1,11 +1,11 @@
-import {betaDensity, betaUpdate, coinExample, countHeads, normalDensity, probability, relativeLikelihood} from './bayes-math.mjs?v=07ed9183e98f';
+import {betaDensity, betaUpdate, coinExample, countHeads, normalDensity, probability, relativeLikelihood} from './bayes-math.mjs?v=394abbcf88fe';
 import {
   betaBinomial, discretize, highestDensity, logBayesFactor,
   modelCriteria, quantile, regressionPosteriorSampler, shrinkageModes
-} from './inference-math.mjs?v=07ed9183e98f';
-import {setupMcmcLab} from './mcmc-lab.mjs?v=07ed9183e98f';
-import {axisMath, betaMath, math, tex} from './math.mjs?v=07ed9183e98f';
-import {createPlot, observeResize, playRounds, reducedMotion, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=07ed9183e98f';
+} from './inference-math.mjs?v=394abbcf88fe';
+import {setupMcmcLab} from './mcmc-lab.mjs?v=394abbcf88fe';
+import {axisMath, betaMath, math, tex} from './math.mjs?v=394abbcf88fe';
+import {createPlot, observeResize, playRounds, reducedMotion, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=394abbcf88fe';
 
 const {Plot, d3} = window;
 const byId = id => document.getElementById(id);

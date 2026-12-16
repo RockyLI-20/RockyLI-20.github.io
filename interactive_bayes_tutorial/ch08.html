@@ -1,0 +1,308 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 8. Generative Adversarial Network (GAN) | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=394abbcf88fe"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+  <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
+  <p class="bayes-context">STAT 6206 · Chapter 8</p>
+  <h1>Generative Adversarial Network (GAN)</h1>
+  <p class="bayes-lead">Watch a generator warp Gaussian noise into a multimodal distribution while a discriminator redraws its decision landscape in a two-player minimax game.</p>
+  <noscript><p>Enable JavaScript to run the experiments.</p></noscript>
+
+  <section id="gan-game" aria-labelledby="gan-game-heading">
+    <h2 class="bayes-section-title" id="gan-game-heading">How GAN works</h2>
+    <p>A generator <span data-tex="G">G</span> maps latent noise <span data-tex="z\sim\mu_Z">z ∼ μ_Z</span> into fake samples while a discriminator <span data-tex="D">D</span> distinguishes real data <span data-tex="x\sim\mu">x ∼ μ</span> from <span data-tex="G(z)">G(z)</span>.</p>
+
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>Data</strong> <span data-tex="z\sim\mathcal N(0,I_2)">z ∼ N(0, I₂)</span>; default target <span data-tex="\mu">μ</span>: Two Moons (radius <span data-tex="1.5">1.5</span>, noise <span data-tex="\sigma=0.2">σ = 0.2</span>; also supports Two Modes / 4-Mode Ring).</p>
+      <p><strong>Minimax game</strong> <span data-tex="\min_G\max_D L(G,D)=\mathbb E_{x\sim\mu}[\ln D(x)]+\mathbb E_{z\sim\mu_Z}[\ln(1-D(G(z)))]">min_G max_D L(G, D) = E[ln D(x)] + E[ln(1 − D(G(z)))]</span>, with MLPs <span data-tex="G:\mathbb R^2\!\to\!\mathbb R^2">G: ℝ² → ℝ²</span> and <span data-tex="D:\mathbb R^2\!\to\!(0,1)">D: ℝ² → (0, 1)</span> trained live by Adam.</p>
+      <p><strong>Nash equilibrium</strong> <span data-tex="p_G=\mu,\quad D^*(x)\equiv 0.5,\quad L(G^*,D^*)=-\ln 4\approx -1.39">p_G = μ, D*(x) ≡ 0.5, L(G*, D*) = −ln 4 ≈ −1.39</span>.</p>
+    </div>
+
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <h3>GAN controls</h3>
+
+        <fieldset class="bayes-radio-group gan-radio-group">
+          <legend>Target distribution <span data-tex="\mu">μ</span></legend>
+          <label><input type="radio" name="gan-target" value="two-moons" checked> Two Moons</label>
+          <label><input type="radio" name="gan-target" value="two-modes"> Two Modes</label>
+          <label><input type="radio" name="gan-target" value="four-ring"> 4-Mode Ring</label>
+        </fieldset>
+
+        <fieldset class="bayes-radio-group gan-radio-group">
+          <legend>Training regime</legend>
+          <label><input type="radio" name="gan-regime" value="balanced" checked> Balanced</label>
+          <label><input type="radio" name="gan-regime" value="collapse"> Mode collapse</label>
+        </fieldset>
+
+        <div class="bayes-range" id="gan-dsteps-wrap">
+          <span><label for="gan-dsteps"><span data-tex="D">D</span> updates / <span data-tex="G">G</span> step (<span data-tex="k_D">k_D</span>)</label> <output id="gan-dsteps-value" for="gan-dsteps">2</output></span>
+          <input id="gan-dsteps" type="range" min="1" max="5" step="1" value="2">
+        </div>
+
+        <div class="bayes-range">
+          <span><label for="gan-steps">Training steps</label> <output id="gan-steps-value" for="gan-steps">1000</output></span>
+          <input id="gan-steps" type="range" min="400" max="2000" step="200" value="1000">
+        </div>
+
+        <div class="bayes-utility replication-actions">
+          <button type="button" class="bayes-action" id="gan-live">Run live</button>
+          <button type="button" class="bayes-secondary" id="gan-step">Step once</button>
+        </div>
+        <output class="bayes-progress-readout med-progress" id="gan-count" aria-live="off">0/1000 steps</output>
+
+        <p class="bayes-help med-status" id="gan-status" role="status"></p>
+
+        <button type="button" class="bayes-quiet" id="gan-reset">Reset</button>
+      </div>
+
+      <div class="bayes-views">
+        <ul class="bayes-legend med-legend" aria-label="GAN visualization key">
+          <li class="gan-key-real">Real <span data-tex="x\sim\mu">x ∼ μ</span></li>
+          <li class="gan-key-fake">Generated <span data-tex="G(z)">G(z)</span></li>
+          <li class="gan-key-dreal"><span data-tex="D(x)\to 1">D(x) → 1</span></li>
+          <li class="gan-key-dfake"><span data-tex="D(x)\to 0">D(x) → 0</span></li>
+          <li class="gan-key-push">Push <span data-tex="\nabla_x\ln D">∇ₓ ln D</span></li>
+        </ul>
+
+        <div class="bayes-pair dml-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Generation: <span data-tex="z \mapsto G(z)">z ↦ G(z)</span></h3>
+            <p>Noise grid warped into data space</p>
+            <div class="med-canvas-wrap">
+              <canvas id="gan-gen-canvas" aria-label="Latent Gaussian noise grid warped live into 2D data space by the generator"></canvas>
+            </div>
+            <figcaption id="gan-gen-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>Adversarial Arena: <span data-tex="D(x)">D(x)</span> &amp; Push</h3>
+            <p>Decision landscape with <span data-tex="\nabla_x\ln D(G(z))">∇ₓ ln D(G(z))</span></p>
+            <div class="med-canvas-wrap">
+              <canvas id="gan-adv-canvas" aria-label="Discriminator probability heatmap with real points, generated points, and adversarial gradient push arrows"></canvas>
+            </div>
+            <figcaption id="gan-adv-caption"></figcaption>
+          </figure>
+        </div>
+
+        <div class="bayes-pair dml-pair bart-tree-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Minimax Game Trace</h3>
+            <p><span data-tex="\mathbb E[D(x)]">E[D(x)]</span> and <span data-tex="\mathbb E[D(G(z))]">E[D(G(z))]</span> converging to <span data-tex="0.5">0.5</span></p>
+            <div class="med-canvas-wrap">
+              <canvas id="gan-trace-canvas" aria-label="Mean discriminator scores for real and generated samples across training steps"></canvas>
+            </div>
+            <figcaption id="gan-trace-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>Mode Coverage</h3>
+            <p>Share of <span data-tex="G(z)">G(z)</span> captured by each target mode</p>
+            <div class="med-canvas-wrap">
+              <canvas id="gan-mode-canvas" aria-label="Proportion of generated samples falling near each true target mode"></canvas>
+            </div>
+            <figcaption id="gan-mode-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <p class="bayes-reference"><strong>Recommended reading.</strong> I. Goodfellow, J. Pouget-Abadie, M. Mirza, B. Xu, D. Warde-Farley, S. Ozair, A. Courville, and Y. Bengio (2014). <a href="https://proceedings.neurips.cc/paper/2014/hash/5ca3e9b122f61f8f06494c97b1afccf3-Abstract.html">Generative Adversarial Nets</a>. <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, 27.</p>
+  </section>
+
+  <section id="cgan-lab" aria-labelledby="cgan-lab-heading">
+    <h2 class="bayes-section-title" id="cgan-lab-heading">Conditional GAN (CGAN): Class-Conditional Image Generation</h2>
+    <p>A conventional GAN draws randomly from all digit classes. A Conditional GAN feeds label <span data-tex="y">y</span> into both <span data-tex="G(z\mid y)">G(z | y)</span> and <span data-tex="D(x\mid y)">D(x | y)</span>, turning fixed noise <span data-tex="z">z</span> into any requested digit on demand.</p>
+
+    <div class="bayes-model">
+      <h3>Model Specification</h3>
+      <p><strong>Data</strong> Real MNIST digits <span data-tex="y\in\{0,1,2,3,4\}">y ∈ {0, 1, 2, 3, 4}</span> (<span data-tex="14\times 14">14 × 14</span> grayscale), <span data-tex="n_{\mathrm{training}}=5000,\ n_{\mathrm{testing}}=1250">n_training = 5000, n_testing = 1250</span>; latent noise <span data-tex="z\sim\mathcal N(0,I_{10})">z ∼ N(0, I₁₀)</span>.</p>
+      <p><strong>CGAN objective</strong> <span data-tex="\min_G\max_D V(D,G)=\mathbb E_{x\sim p_{\mathrm{data}}}[\ln D(x\mid y)]+\mathbb E_{z\sim p_z}[\ln(1-D(G(z\mid y)\mid y))]">min_G max_D V(D, G) = E[ln D(x | y)] + E[ln(1 − D(G(z | y) | y))]</span>.</p>
+      <p><strong>Comparison</strong> <strong>Conventional GAN</strong> <span data-tex="G(z)">G(z)</span> vs <strong>Conditional GAN</strong> <span data-tex="G(z\mid y)">G(z | y)</span> evaluated on the identical noise vectors <span data-tex="z_1,\dots,z_9">z₁, …, z₉</span> across 500 training epochs.</p>
+    </div>
+
+    <div class="bayes-workbench">
+      <div class="bayes-controls">
+        <h3>CGAN controls</h3>
+
+        <div class="cgan-digit-field">
+          <span class="cgan-field-label">Target digit <span data-tex="y">y</span></span>
+          <div class="cgan-digit-row" role="group" aria-label="Choose target digit label y">
+            <button type="button" class="cgan-digit-btn" data-digit="0" aria-pressed="false">0</button>
+            <button type="button" class="cgan-digit-btn" data-digit="1" aria-pressed="false">1</button>
+            <button type="button" class="cgan-digit-btn" data-digit="2" aria-pressed="false">2</button>
+            <button type="button" class="cgan-digit-btn" data-digit="3" aria-pressed="false">3</button>
+            <button type="button" class="cgan-digit-btn is-active" data-digit="4" aria-pressed="true">4</button>
+          </div>
+          <p class="bayes-help">Fixed noise <span data-tex="z_1,\dots,z_9">z₁,…,z₉</span> — only label <span data-tex="y">y</span> changes.</p>
+        </div>
+
+        <button type="button" class="bayes-secondary cgan-resample-btn" id="cgan-resample">Resample noise <span data-tex="z">z</span></button>
+
+        <div class="bayes-range">
+          <span><label for="cgan-epoch">Training epoch</label> <output id="cgan-epoch-value" for="cgan-epoch">500</output></span>
+          <input id="cgan-epoch" type="range" min="0" max="500" step="1" value="500">
+        </div>
+
+        <div class="bayes-utility replication-actions">
+          <button type="button" class="bayes-action" id="cgan-live">Run live</button>
+          <button type="button" class="bayes-secondary" id="cgan-step">Step once</button>
+        </div>
+        <output class="bayes-progress-readout med-progress" id="cgan-count" aria-live="off">Epoch 500/500</output>
+
+        <p class="bayes-help med-status" id="cgan-status" role="status"></p>
+
+        <button type="button" class="bayes-quiet" id="cgan-reset">Reset</button>
+      </div>
+
+      <div class="bayes-views">
+        <ul class="bayes-legend med-legend" aria-label="CGAN comparison key">
+          <li class="med-key-conv">Conventional GAN <span data-tex="G(z)">G(z)</span></li>
+          <li class="med-key-lat">Conditional GAN <span data-tex="G(z\mid y)">G(z | y)</span></li>
+          <li class="cgan-key-badge">Top-right pill: predicted digit (teal = matches <span data-tex="y">y</span>)</li>
+        </ul>
+
+        <div class="bayes-pair dml-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Conventional GAN: <span data-tex="G(z)">G(z)</span></h3>
+            <p id="cgan-van-subtitle">Ignores target label <span data-tex="y=4">y = 4</span></p>
+            <div class="med-canvas-wrap">
+              <canvas id="cgan-van-canvas" aria-label="3 by 3 grid of MNIST digits generated by unconditional Conventional GAN"></canvas>
+            </div>
+            <figcaption id="cgan-van-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>Conditional GAN: <span data-tex="G(z\mid y)">G(z | y)</span></h3>
+            <p id="cgan-cond-subtitle">Conditioned on target label <span data-tex="y=4">y = 4</span></p>
+            <div class="med-canvas-wrap">
+              <canvas id="cgan-cond-canvas" aria-label="3 by 3 grid of MNIST digits generated by Conditional GAN for the selected class y"></canvas>
+            </div>
+            <figcaption id="cgan-cond-caption"></figcaption>
+          </figure>
+        </div>
+
+        <div class="bayes-pair dml-pair bart-tree-pair">
+          <figure class="bayes-figure bayes-card">
+            <h3>Training Convergence</h3>
+            <p>Target-class match across 500 epochs</p>
+            <div class="med-canvas-wrap">
+              <canvas id="cgan-conv-canvas" aria-label="Target class accuracy across training epochs for CGAN vs Conventional GAN"></canvas>
+            </div>
+            <figcaption id="cgan-conv-caption"></figcaption>
+          </figure>
+
+          <figure class="bayes-figure bayes-card">
+            <h3>Conditional Discriminator <span data-tex="D(x\mid y)">D(x | y)</span></h3>
+            <p>Real test digit <span data-tex="x">x</span> scored under label <span data-tex="y">y</span></p>
+            <div class="med-canvas-wrap">
+              <canvas id="cgan-mat-canvas" aria-label="5 by 5 matrix of conditional discriminator probabilities for real digits paired with correct vs incorrect labels"></canvas>
+            </div>
+            <figcaption id="cgan-mat-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <p class="bayes-reference"><strong>Recommended reading.</strong> M. Mirza and S. Osindero (2014). <a href="https://arxiv.org/abs/1411.1784">Conditional Generative Adversarial Nets</a>. <em>arXiv:1411.1784</em> · P. Isola, J.-Y. Zhu, T. Zhou, and A. A. Efros (2017). <a href="https://doi.org/10.1109/CVPR.2017.632">Image-to-Image Translation with Conditional Adversarial Networks</a>. <em>CVPR 2017</em>, 1125–1134.</p>
+  </section>
+
+  <h2 class="bayes-advanced-title">Explore further</h2>
+
+  <details class="bayes-advanced" id="cman-lab">
+    <summary>Explore CMAN / GAMN for Causal Mediation</summary>
+    <div class="bayes-advanced-body">
+      <div class="bayes-model">
+        <h3>Model Specification</h3>
+        <p><strong>Data</strong> <span data-tex="X_i\overset{\mathrm{iid}}{\sim}\operatorname{Unif}(-2,2),\ P(T_i=1\mid X_i)=\operatorname{logit}^{-1}(0.5\,X_i),\ n_{\mathrm{training}}=800,\ n_{\mathrm{testing}}=200">Xᵢ ∼ Unif(−2, 2), P(Tᵢ = 1 | Xᵢ) = logit⁻¹(0.5 Xᵢ), n_training = 800, n_testing = 200</span>. Complexity <span data-tex="\kappa\ge 0">κ ≥ 0</span> adds nonlinear mediation (<span data-tex="\tanh,\sin">tanh, sin</span>), <span data-tex="T\!\times\!M">T × M</span> interaction, and heteroscedastic skewed noise (<span data-tex="\kappa=0">κ = 0</span> is linear Gaussian).</p>
+        <p><strong>Two-block GAMN</strong> Mediator CGAN <span data-tex="\hat M=G_M(Z_M,T,X)\leftrightarrow D_M">M̂ = G_M(Z_M, T, X) ↔ D_M</span> feeds into Outcome CGAN <span data-tex="\hat Y=G_Y(Z_Y,T,X,\hat M)\leftrightarrow D_Y">Ŷ = G_Y(Z_Y, T, X, M̂) ↔ D_Y</span>, with <span data-tex="Z_M,Z_Y\sim\mathcal N(0,I_2)">Z_M, Z_Y ∼ N(0, I₂)</span>.</p>
+        <p><strong>Counterfactual effects</strong> <span data-tex="\Delta_{T\to Y}=\mathbb E[\hat Y(1,\hat M(0))-\hat Y(0,\hat M(0))],\quad \Delta_{T\to M\to Y}=\mathbb E[\hat Y(1,\hat M(1))-\hat Y(1,\hat M(0))]">Δ_{T→Y} = E[Ŷ(1, M̂(0)) − Ŷ(0, M̂(0))], Δ_{T→M→Y} = E[Ŷ(1, M̂(1)) − Ŷ(1, M̂(0))]</span> across <span data-tex="N_g">N_g</span> noise draws, compared against <strong>Linear SEM</strong>.</p>
+      </div>
+
+      <div class="bayes-workbench">
+        <div class="bayes-controls">
+          <h3>CMAN / GAMN controls</h3>
+
+          <div class="bayes-range">
+            <span><label for="cman-kappa">Nonlinearity &amp; noise <span data-tex="\kappa">κ</span></label> <output id="cman-kappa-value" for="cman-kappa">1.0</output></span>
+            <input id="cman-kappa" type="range" min="0" max="1.5" step="0.5" value="1">
+            <p class="bayes-help"><span data-tex="\kappa=0">κ = 0</span>: linear Gaussian · <span data-tex="\kappa>0">κ &gt; 0</span>: nonlinear &amp; skewed</p>
+          </div>
+
+          <div class="bayes-range">
+            <span><label for="cman-draws">MC noise draws <span data-tex="N_g">N_g</span></label> <output id="cman-draws-value" for="cman-draws">100</output></span>
+            <input id="cman-draws" type="range" min="20" max="200" step="20" value="100">
+          </div>
+
+          <div class="bayes-utility replication-actions">
+            <button type="button" class="bayes-action" id="cman-live">Run live</button>
+            <button type="button" class="bayes-secondary" id="cman-step">Step once</button>
+          </div>
+          <output class="bayes-progress-readout med-progress" id="cman-count" aria-live="off">0/200 steps</output>
+
+          <p class="bayes-help med-status" id="cman-status" role="status"></p>
+
+          <button type="button" class="bayes-quiet" id="cman-reset">Reset</button>
+        </div>
+
+        <div class="bayes-views">
+          <div class="bayes-card med-dag-card">
+            <div class="med-dag-head">
+              <h3>GAMN Two-Block Architecture</h3>
+              <fieldset class="bayes-radio-group med-path-switch" aria-label="Highlight counterfactual pathway">
+                <label><input type="radio" name="cman-path" value="all" checked> All</label>
+                <label><input type="radio" name="cman-path" value="direct"> Direct</label>
+                <label><input type="radio" name="cman-path" value="indirect"> Indirect</label>
+                <label><input type="radio" name="cman-path" value="total"> Total</label>
+              </fieldset>
+            </div>
+            <div class="med-dag-wrap">
+              <svg id="cman-arch-svg" viewBox="0 0 700 190" role="img" aria-label="Two-block GAMN architecture with Mediator CGAN feeding Outcome CGAN"></svg>
+            </div>
+            <p class="med-dag-formula" id="cman-arch-formula"></p>
+          </div>
+
+          <ul class="bayes-legend med-legend" aria-label="CMAN comparison key">
+            <li class="med-key-truth">True effect / density</li>
+            <li class="med-key-conv">Linear SEM</li>
+            <li class="med-key-lat">CMAN / GAMN</li>
+          </ul>
+
+          <div class="bayes-pair dml-pair">
+            <figure class="bayes-figure bayes-card">
+              <h3>Testing MSE Convergence</h3>
+              <p>Held-out MSE (<span data-tex="n_{\mathrm{testing}}=200">n_testing = 200</span>)</p>
+              <div class="med-canvas-wrap">
+                <canvas id="cman-mse-canvas" aria-label="GAMN held-out testing MSE converging below Linear SEM baseline"></canvas>
+              </div>
+              <figcaption id="cman-mse-caption"></figcaption>
+            </figure>
+
+            <figure class="bayes-figure bayes-card">
+              <h3>Counterfactual Distributions</h3>
+              <p>Generated <span data-tex="\hat Y(t,\hat M(t^*))">Ŷ(t, M̂(t*))</span> vs true densities</p>
+              <div class="med-canvas-wrap">
+                <canvas id="cman-dens-canvas" aria-label="Generated counterfactual outcome densities compared against true densities"></canvas>
+              </div>
+              <figcaption id="cman-dens-caption"></figcaption>
+            </figure>
+          </div>
+
+          <figure class="bayes-figure bayes-card cman-forest-card">
+            <h3>Direct &amp; Indirect Effects (95% CI)</h3>
+            <p>Linear SEM vs CMAN / GAMN quantile intervals across <span data-tex="N_g">N_g</span> draws</p>
+            <div class="med-canvas-wrap">
+              <canvas id="cman-forest-canvas" aria-label="Forest plot comparing True, Linear SEM, and GAMN direct, indirect, and total causal effects"></canvas>
+            </div>
+            <figcaption id="cman-forest-caption"></figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <p class="bayes-reference"><strong>Recommended reading.</strong> J. M. Zhang, Y. Q. Lin, X. Y. Song, and H. W. Ning (2023). <a href="https://doi.org/10.1016/j.knosys.2023.111117">Generative adversarial mediation network: A novel generative learning approach to causal mediation analysis</a>. <em>Knowledge-Based Systems</em>, 282, 111117.</p>
+    </div>
+  </details>
+  <nav class="bayes-chapter-nav" aria-label="Chapter navigation"><a class="button toolbox-card-link" href="ch07.html" rel="prev"><span aria-hidden="true">←</span> Previous chapter</a><a class="button toolbox-card-link bayes-back-to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></nav>
+</article>
+<script src="assets/gan-lab.mjs?v=394abbcf88fe" type="module"></script>
+<script src="assets/cgan-lab.mjs?v=394abbcf88fe" type="module"></script>
+<script src="assets/cman-lab.mjs?v=394abbcf88fe" type="module"></script>
+</main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

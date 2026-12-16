@@ -1,16 +1,16 @@
-import {math, tex} from './math.mjs?v=07ed9183e98f';
+import {math, tex} from './math.mjs?v=394abbcf88fe';
 import {
   createPlot,
   observeResize,
   playRounds,
   replicateCurves,
   replicationStepMs
-} from './tutorial-ui.mjs?v=07ed9183e98f';
+} from './tutorial-ui.mjs?v=394abbcf88fe';
 import {
   COVMIS_DEFAULTS,
   generateCovMisPool,
   simulateCovMisReplications
-} from './covmis-math.mjs?v=07ed9183e98f';
+} from './covmis-math.mjs?v=394abbcf88fe';
 
 const details = document.getElementById('missing-covariates');
 

@@ -1,5 +1,5 @@
-import {classificationAccuracy, hmmMeans, hmmSteps, inferTwoStateHmm, simulateHmmSequence} from './hmm-math.mjs?v=07ed9183e98f';
-import {createPlot, observeResize, playRounds} from './tutorial-ui.mjs?v=07ed9183e98f';
+import {classificationAccuracy, hmmMeans, hmmSteps, inferTwoStateHmm, simulateHmmSequence} from './hmm-math.mjs?v=394abbcf88fe';
+import {createPlot, observeResize, playRounds} from './tutorial-ui.mjs?v=394abbcf88fe';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);

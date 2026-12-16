@@ -1,11 +1,11 @@
-import {math} from './math.mjs?v=07ed9183e98f';
+import {math} from './math.mjs?v=394abbcf88fe';
 import {
   DIFFUSION_DEFAULTS,
   buildDiffusionTrajectory,
   buildMask,
   computeMeanImputation,
   parseFashionBundle
-} from './diffusion-math.mjs?v=07ed9183e98f';
+} from './diffusion-math.mjs?v=394abbcf88fe';
 
 const details = document.getElementById('diffusion-inpainting');
 
