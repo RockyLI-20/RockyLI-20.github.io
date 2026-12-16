@@ -1,6 +1,6 @@
-import {math, tex} from './math.mjs?v=394abbcf88fe';
-import {observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=394abbcf88fe';
-import {DML_DEFAULTS, generateDmlPool, simulateDmlReplications} from './dml-math.mjs?v=394abbcf88fe';
+import {math, tex} from './math.mjs?v=caf2cd47c3e8';
+import {observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=caf2cd47c3e8';
+import {DML_DEFAULTS, generateDmlPool, simulateDmlReplications} from './dml-math.mjs?v=caf2cd47c3e8';
 
 const details = document.getElementById('dml-lab');
 

@@ -1,11 +1,11 @@
-import {math, tex} from './math.mjs?v=394abbcf88fe';
-import {observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=394abbcf88fe';
+import {math, tex} from './math.mjs?v=caf2cd47c3e8';
+import {observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=caf2cd47c3e8';
 import {
   BART_DEFAULTS,
   computeBartRmseCurve,
   fitBartReplication,
   generateBartPool
-} from './bart-math.mjs?v=394abbcf88fe';
+} from './bart-math.mjs?v=caf2cd47c3e8';
 
 const section = document.getElementById('bart-sum-trees');
 

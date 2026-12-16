@@ -1,9 +1,9 @@
-import {normalDensity} from './bayes-math.mjs?v=394abbcf88fe';
-import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=394abbcf88fe';
-import {math} from './math.mjs?v=394abbcf88fe';
-import {autocorrelation, effectiveSamples, mhMove} from './mcmc-math.mjs?v=394abbcf88fe';
-import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=394abbcf88fe';
-import {zigZagStep} from './zigzag-math.mjs?v=394abbcf88fe';
+import {normalDensity} from './bayes-math.mjs?v=caf2cd47c3e8';
+import {bananaContours, bananaTarget} from './gibbs-math.mjs?v=caf2cd47c3e8';
+import {math} from './math.mjs?v=caf2cd47c3e8';
+import {autocorrelation, effectiveSamples, mhMove} from './mcmc-math.mjs?v=caf2cd47c3e8';
+import {createPlot, observeResize, reducedMotion} from './tutorial-ui.mjs?v=caf2cd47c3e8';
+import {zigZagStep} from './zigzag-math.mjs?v=caf2cd47c3e8';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);

@@ -1,5 +1,5 @@
-import {math} from './math.mjs?v=394abbcf88fe';
-import {createPlot, observeResize, playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=394abbcf88fe';
+import {math} from './math.mjs?v=caf2cd47c3e8';
+import {createPlot, observeResize, playRounds, replicateCurves, replicationStepMs} from './tutorial-ui.mjs?v=caf2cd47c3e8';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 8. Generative Adversarial Network (GAN) | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=394abbcf88fe"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Ruifeng LI — statistics research, AI development, teaching, and market research."><title>Chapter 8. Generative Adversarial Network (GAN) | Ruifeng LI</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"><script src="../app.js" defer></script><link rel="stylesheet" href="assets/tutorial.css?v=caf2cd47c3e8"><link rel="stylesheet" href="assets/vendor/katex-0.19.1/katex.min.css"><script src="assets/vendor/katex-0.19.1/katex.min.js" defer></script></head><body><a class="skip" href="#main">Skip to content</a><header class="header wrap" id="top"><a class="brand" href="../index.html" aria-label="Ruifeng LI, home">Ruifeng LI</a><button class="menu-toggle" aria-expanded="false" aria-controls="nav">Menu <span>☰</span></button><nav id="nav" aria-label="Main navigation"><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a></nav></header><main id="main"><article class="wrap bayes-page">
   <a class="text-link" href="index.html">Interactive Bayesian Tool Box</a>
   <p class="bayes-context">STAT 6206 · Chapter 8</p>
   <h1>Generative Adversarial Network (GAN)</h1>
@@ -232,11 +232,16 @@
             <input id="cman-draws" type="range" min="20" max="200" step="20" value="100">
           </div>
 
+          <div class="bayes-range">
+            <span><label for="cman-steps">Training steps</label> <output id="cman-steps-value" for="cman-steps">500</output></span>
+            <input id="cman-steps" type="range" min="200" max="800" step="100" value="500">
+          </div>
+
           <div class="bayes-utility replication-actions">
             <button type="button" class="bayes-action" id="cman-live">Run live</button>
             <button type="button" class="bayes-secondary" id="cman-step">Step once</button>
           </div>
-          <output class="bayes-progress-readout med-progress" id="cman-count" aria-live="off">0/200 steps</output>
+          <output class="bayes-progress-readout med-progress" id="cman-count" aria-live="off">0/500 steps</output>
 
           <p class="bayes-help med-status" id="cman-status" role="status"></p>
 
@@ -288,7 +293,7 @@
 
           <figure class="bayes-figure bayes-card cman-forest-card">
             <h3>Direct &amp; Indirect Effects (95% CI)</h3>
-            <p>Linear SEM vs CMAN / GAMN quantile intervals across <span data-tex="N_g">N_g</span> draws</p>
+            <p>Running cumulative mean across completed steps (Linear SEM vs GAMN)</p>
             <div class="med-canvas-wrap">
               <canvas id="cman-forest-canvas" aria-label="Forest plot comparing True, Linear SEM, and GAMN direct, indirect, and total causal effects"></canvas>
             </div>
@@ -302,7 +307,7 @@
   </details>
   <nav class="bayes-chapter-nav" aria-label="Chapter navigation"><a class="button toolbox-card-link" href="ch07.html" rel="prev"><span aria-hidden="true">←</span> Previous chapter</a><a class="button toolbox-card-link bayes-back-to-top" href="#top">Back to top <span aria-hidden="true">↑</span></a></nav>
 </article>
-<script src="assets/gan-lab.mjs?v=394abbcf88fe" type="module"></script>
-<script src="assets/cgan-lab.mjs?v=394abbcf88fe" type="module"></script>
-<script src="assets/cman-lab.mjs?v=394abbcf88fe" type="module"></script>
+<script src="assets/gan-lab.mjs?v=caf2cd47c3e8" type="module"></script>
+<script src="assets/cgan-lab.mjs?v=caf2cd47c3e8" type="module"></script>
+<script src="assets/cman-lab.mjs?v=caf2cd47c3e8" type="module"></script>
 </main><footer><div class="wrap footer-inner"><div><a class="footer-brand" href="../index.html">Ruifeng LI</a><p>Statistics, ideas, and the work in between.</p></div><div class="footer-links"><a href="../index.html#honors">Honors and Awards</a><a href="../research.html">Research</a><a href="../teaching.html">Teaching</a><a href="../ai-development.html">AI Development</a><a href="../market-research.html">Market Research</a><a href="../writing.html">Writing</a><a href="https://www.linkedin.com/in/ruifeng-li-78461b2b7/">LinkedIn ↗</a></div><p class="copyright">© 2026 Ruifeng LI</p></div></footer></body></html>

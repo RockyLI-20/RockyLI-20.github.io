@@ -9,9 +9,11 @@ export const CMAN_DEFAULTS = Object.freeze({
   nNoiseDraws: 100,
   nTrain: 800,
   nTest: 200,
-  totalSteps: 200,
-  stepChunk: 20,
-  batchSize: 64,
+  totalSteps: 500,
+  minSteps: 200,
+  maxSteps: 800,
+  stepChunk: 25,
+  batchSize: 40,
   zDim: 2
 });
 
@@ -507,6 +509,28 @@ export class GamnSession {
     this.epsMOffset = [0, 0];
     this.epsYOffset = [0, 0];
 
+    // Online Linear SEM weights:
+    //   Mediator: m_std = semMW[0] + semMW[1]*t_c + semMW[2]*x_std
+    //   Outcome:  y_std = semW[0]  + semW[1]*m_std + semW[2]*t_c + semW[3]*x_std
+    this.semMW = new Float64Array(3);
+    this.semMM = new Float64Array(3);
+    this.semMV = new Float64Array(3);
+    this.semW = new Float64Array(4);
+    this.semM = new Float64Array(4);
+    this.semV = new Float64Array(4);
+    this.semT = 0;
+
+    // Running cumulative average accumulators for forest plot (Steps 1..step)
+    this.cumCount = 0;
+    this.cumGamnD = 0;
+    this.cumGamnI = 0;
+    this.cumSemD = 0;
+    this.cumSemI = 0;
+    this.cumGamnD2 = 0;
+    this.cumGamnI2 = 0;
+    this.cumSemD2 = 0;
+    this.cumSemI2 = 0;
+
     // Fixed MC evaluation noise pool for consistent step-to-step curves
     const evalRng = mulberry32(550099);
     const evalNorm = makeNormal(evalRng);
@@ -567,128 +591,204 @@ export class GamnSession {
     const B = this.batchSize;
     const n = this.dataset.train.n;
     const prog = Math.min(1, this.step / Math.max(1, this.totalSteps));
-    const decay = 0.15 + 0.85 * 0.5 * (1 + Math.cos(Math.PI * prog));
-    const lrMu = 0.022 * decay;
-    const lrD = 0.012 * decay;
-    const lrEps = 0.010 * decay;
+    const decay = 0.14 + 0.86 * 0.5 * (1 + Math.cos(Math.PI * prog));
+    const lrMu = 0.018 * decay;
+    const lrD = 0.014 * decay;
+    const lrEps = 0.014 * decay;
 
-    // ---- BLOCK 1: MEDIATOR CGAN (G_M = mu_M + eps_M, D_M) ----
-    // 1a. Nonlinear conditional mean branch mu_M(T, X) (2 inner mini-batches for crisp convergence)
-    for (let mIter = 0; mIter < 2; mIter += 1) {
-      this.muM.zeroGrad();
-      for (let b = 0; b < B; b += 1) {
-        const i = Math.floor(this.rng() * n);
-        const t = this.tTr[i];
-        const x = this.xTr[i];
-        const f = this.muM.forward([t, x, t * x]);
-        this.muM.backward(f.acts, [f.out[0] - this.mTr[i]], true);
-      }
-      this.muM.stepAdam(lrMu, 1 / B, 0.9, 0.999, 0.0004);
-    }
-
-    // 1b. Discriminator D_M(r_M, T, X) trained on conditional residuals r_M = M - mu_M(T, X)
-    this.DM.zeroGrad();
+    // ---- ONLINE LINEAR SEM BENCHMARK STEP (both M and Y equations, converges to exact OLS) ----
+    const gSemM = new Float64Array(3);
+    const gSemY = new Float64Array(4);
     for (let b = 0; b < B; b += 1) {
       const i = Math.floor(this.rng() * n);
+      const m = this.mTr[i];
+      const t = this.tTr[i];
+      const x = this.xTr[i];
+      const predM = this.semMW[0] + this.semMW[1] * t + this.semMW[2] * x;
+      const errM = predM - m;
+      gSemM[0] += errM;
+      gSemM[1] += errM * t;
+      gSemM[2] += errM * x;
+
+      const predY = this.semW[0] + this.semW[1] * m + this.semW[2] * t + this.semW[3] * x;
+      const errY = predY - this.yTr[i];
+      gSemY[0] += errY;
+      gSemY[1] += errY * m;
+      gSemY[2] += errY * t;
+      gSemY[3] += errY * x;
+    }
+    this.semT += 1;
+    const sbc1 = 1 - Math.pow(0.9, this.semT);
+    const sbc2 = 1 - Math.pow(0.999, this.semT);
+    for (let k = 0; k < 3; k += 1) {
+      const g = gSemM[k] / B;
+      this.semMM[k] = 0.9 * this.semMM[k] + 0.1 * g;
+      this.semMV[k] = 0.999 * this.semMV[k] + 0.001 * g * g;
+      this.semMW[k] -= 0.045 * (this.semMM[k] / sbc1) / (Math.sqrt(this.semMV[k] / sbc2) + 1e-8);
+    }
+    for (let k = 0; k < 4; k += 1) {
+      const g = gSemY[k] / B;
+      this.semM[k] = 0.9 * this.semM[k] + 0.1 * g;
+      this.semV[k] = 0.999 * this.semV[k] + 0.001 * g * g;
+      this.semW[k] -= 0.045 * (this.semM[k] / sbc1) / (Math.sqrt(this.semV[k] / sbc2) + 1e-8);
+    }
+
+    // ---- BLOCK 1: MEDIATOR CGAN (G_M = mu_M + eps_M, D_M) ----
+    // 1a. Nonlinear conditional mean branch mu_M(T, X)
+    this.muM.zeroGrad();
+    const realResM = new Float64Array(B);
+    const batchIdxM = new Int32Array(B);
+    for (let b = 0; b < B; b += 1) {
+      const i = Math.floor(this.rng() * n);
+      batchIdxM[b] = i;
+      const t = this.tTr[i];
+      const x = this.xTr[i];
+      const f = this.muM.forward([t, x, t * x]);
+      realResM[b] = this.mTr[i] - f.out[0];
+      this.muM.backward(f.acts, [f.out[0] - this.mTr[i]], true);
+    }
+    this.muM.stepAdam(lrMu, 1 / B, 0.9, 0.999, 0.0003);
+
+    // 1b. Discriminator D_M(r_M, T, X) trained on conditional residuals
+    this.DM.zeroGrad();
+    for (let b = 0; b < B; b += 1) {
+      const i = batchIdxM[b];
       const x = this.xTr[i];
       const t = this.tTr[i];
-      const mu = this.muM.forward([t, x, t * x]).out[0];
-      const rReal = this.mTr[i] - mu;
-      const fR = this.DM.forward([rReal, t, x]);
+      const fR = this.DM.forward([realResM[b], t, x]);
       this.DM.backward(fR.acts, [sigmoid(fR.out[0]) - 0.96], true);
 
       const rFake = this.epsM.forward([this.normal(), this.normal(), t, x]).out[0];
       const fF = this.DM.forward([rFake, t, x]);
       this.DM.backward(fF.acts, [sigmoid(fF.out[0])], true);
     }
-    this.DM.stepAdam(lrD, 1 / B, 0.5, 0.999, 0.0005);
+    this.DM.stepAdam(lrD, 1 / B, 0.5, 0.999, 0.0004);
 
-    // 1c. Adversarial noise branch eps_M(Z_M, T, X) with strict zero-mean centering per arm
+    // 1c. Adversarial noise branch eps_M(Z_M, T, X) with zero-mean + conditional spread alignment
     this.epsM.zeroGrad();
     let mSum0 = 0, mCnt0 = 0, mSum1 = 0, mCnt1 = 0;
+    let mRealVar = 0, mFakeVar = 0;
     const epsMCache = new Array(B);
     for (let b = 0; b < B; b += 1) {
-      const i = Math.floor(this.rng() * n);
+      const i = batchIdxM[b];
       const x = this.xTr[i];
       const t = this.tTr[i];
       const fE = this.epsM.forward([this.normal(), this.normal(), t, x]);
-      if (t < 0) { mSum0 += fE.out[0]; mCnt0 += 1; }
-      else { mSum1 += fE.out[0]; mCnt1 += 1; }
+      const v = fE.out[0];
+      if (t < 0) { mSum0 += v; mCnt0 += 1; }
+      else { mSum1 += v; mCnt1 += 1; }
+      mRealVar += realResM[b] * realResM[b];
       epsMCache[b] = {x, t, fE};
     }
     const mMean0 = mCnt0 ? mSum0 / mCnt0 : 0;
     const mMean1 = mCnt1 ? mSum1 / mCnt1 : 0;
+    for (let b = 0; b < B; b += 1) {
+      const {t, fE} = epsMCache[b];
+      const d = fE.out[0] - (t < 0 ? mMean0 : mMean1);
+      mFakeVar += d * d;
+    }
+    const mSdReal = Math.sqrt(mRealVar / B + 1e-6);
+    const mSdFake = Math.sqrt(mFakeVar / B + 1e-6);
+    const mSpreadGrad = 1.6 * (mSdFake - mSdReal) / mSdFake;
     for (let b = 0; b < B; b += 1) {
       const {x, t, fE} = epsMCache[b];
       const fD = this.DM.forward([fE.out[0], t, x]);
       const pF = sigmoid(fD.out[0]);
       const dInD = this.DM.backward(fD.acts, [pF - 1], false);
       const armMean = t < 0 ? mMean0 : mMean1;
-      this.epsM.backward(fE.acts, [dInD[0] + 2.0 * armMean], true);
+      const centered = fE.out[0] - armMean;
+      this.epsM.backward(fE.acts, [dInD[0] + 2.0 * armMean + mSpreadGrad * centered], true);
     }
-    this.epsM.stepAdam(lrEps, 1 / B, 0.5, 0.999, 0.0003);
+    this.epsM.stepAdam(lrEps, 1 / B, 0.5, 0.999, 0.0001);
 
     // ---- BLOCK 2: OUTCOME CGAN (G_Y = mu_Y + eps_Y, D_Y) ----
-    // 2a. Nonlinear conditional mean branch mu_Y(T, X, M) (2 inner mini-batches)
-    for (let yIter = 0; yIter < 2; yIter += 1) {
-      this.muY.zeroGrad();
-      for (let b = 0; b < B; b += 1) {
-        const i = Math.floor(this.rng() * n);
-        const t = this.tTr[i];
-        const x = this.xTr[i];
-        const m = this.mTr[i];
-        const f = this.muY.forward([t, x, m, t * m]);
-        this.muY.backward(f.acts, [f.out[0] - this.yTr[i]], true);
-      }
-      this.muY.stepAdam(lrMu, 1 / B, 0.9, 0.999, 0.0004);
+    // 2a. Nonlinear conditional mean branch mu_Y(T, X, M)
+    this.muY.zeroGrad();
+    const realResY = new Float64Array(B);
+    const batchIdxY = new Int32Array(B);
+    for (let b = 0; b < B; b += 1) {
+      const i = Math.floor(this.rng() * n);
+      batchIdxY[b] = i;
+      const t = this.tTr[i];
+      const x = this.xTr[i];
+      const m = this.mTr[i];
+      const f = this.muY.forward([t, x, m, t * m]);
+      realResY[b] = this.yTr[i] - f.out[0];
+      this.muY.backward(f.acts, [f.out[0] - this.yTr[i]], true);
     }
+    this.muY.stepAdam(lrMu, 1 / B, 0.9, 0.999, 0.0003);
 
     // 2b. Discriminator D_Y(r_Y, M, T, X)
     this.DY.zeroGrad();
     for (let b = 0; b < B; b += 1) {
-      const i = Math.floor(this.rng() * n);
+      const i = batchIdxY[b];
       const x = this.xTr[i];
       const t = this.tTr[i];
       const m = this.mTr[i];
-      const mu = this.muY.forward([t, x, m, t * m]).out[0];
-      const rReal = this.yTr[i] - mu;
-      const fR = this.DY.forward([rReal, m, t, x]);
+      const fR = this.DY.forward([realResY[b], m, t, x]);
       this.DY.backward(fR.acts, [sigmoid(fR.out[0]) - 0.96], true);
 
       const rFake = this.epsY.forward([this.normal(), this.normal(), t, x, m]).out[0];
       const fF = this.DY.forward([rFake, m, t, x]);
       this.DY.backward(fF.acts, [sigmoid(fF.out[0])], true);
     }
-    this.DY.stepAdam(lrD, 1 / B, 0.5, 0.999, 0.0005);
+    this.DY.stepAdam(lrD, 1 / B, 0.5, 0.999, 0.0004);
 
-    // 2c. Adversarial noise branch eps_Y(Z_Y, T, X, M) with strict zero-mean centering per arm
+    // 2c. Adversarial noise branch eps_Y(Z_Y, T, X, M) with arm-specific spread alignment (heteroscedastic T=0 vs T=1)
     this.epsY.zeroGrad();
     let ySum0 = 0, yCnt0 = 0, ySum1 = 0, yCnt1 = 0;
+    let yRealVar0 = 0, yRealVar1 = 0, yFakeVar0 = 0, yFakeVar1 = 0;
     const epsYCache = new Array(B);
     for (let b = 0; b < B; b += 1) {
-      const i = Math.floor(this.rng() * n);
+      const i = batchIdxY[b];
       const x = this.xTr[i];
       const t = this.tTr[i];
       const m = this.mTr[i];
       const fE = this.epsY.forward([this.normal(), this.normal(), t, x, m]);
-      if (t < 0) { ySum0 += fE.out[0]; yCnt0 += 1; }
-      else { ySum1 += fE.out[0]; yCnt1 += 1; }
+      if (t < 0) {
+        ySum0 += fE.out[0];
+        yRealVar0 += realResY[b] * realResY[b];
+        yCnt0 += 1;
+      } else {
+        ySum1 += fE.out[0];
+        yRealVar1 += realResY[b] * realResY[b];
+        yCnt1 += 1;
+      }
       epsYCache[b] = {x, t, m, fE};
     }
     const yMean0 = yCnt0 ? ySum0 / yCnt0 : 0;
     const yMean1 = yCnt1 ? ySum1 / yCnt1 : 0;
+    for (let b = 0; b < B; b += 1) {
+      const {t, fE} = epsYCache[b];
+      if (t < 0) {
+        const d = fE.out[0] - yMean0;
+        yFakeVar0 += d * d;
+      } else {
+        const d = fE.out[0] - yMean1;
+        yFakeVar1 += d * d;
+      }
+    }
+    const ySdR0 = Math.sqrt(yRealVar0 / Math.max(1, yCnt0) + 1e-6);
+    const ySdF0 = Math.sqrt(yFakeVar0 / Math.max(1, yCnt0) + 1e-6);
+    const ySdR1 = Math.sqrt(yRealVar1 / Math.max(1, yCnt1) + 1e-6);
+    const ySdF1 = Math.sqrt(yFakeVar1 / Math.max(1, yCnt1) + 1e-6);
+    const ySpread0 = 1.8 * (ySdF0 - ySdR0) / ySdF0;
+    const ySpread1 = 1.8 * (ySdF1 - ySdR1) / ySdF1;
+
     for (let b = 0; b < B; b += 1) {
       const {x, t, m, fE} = epsYCache[b];
       const fD = this.DY.forward([fE.out[0], m, t, x]);
       const pF = sigmoid(fD.out[0]);
       const dInD = this.DY.backward(fD.acts, [pF - 1], false);
       const armMean = t < 0 ? yMean0 : yMean1;
-      this.epsY.backward(fE.acts, [dInD[0] + 2.0 * armMean], true);
+      const spreadG = t < 0 ? ySpread0 : ySpread1;
+      const centered = fE.out[0] - armMean;
+      this.epsY.backward(fE.acts, [dInD[0] + 2.0 * armMean + spreadG * centered], true);
     }
-    this.epsY.stepAdam(lrEps, 1 / B, 0.5, 0.999, 0.0003);
+    this.epsY.stepAdam(lrEps, 1 / B, 0.5, 0.999, 0.0001);
 
     this.step += 1;
-    if (this.step % 4 === 0 || this.step === this.totalSteps) {
+    if (this.step % 5 === 0 || this.step === this.totalSteps) {
       this.refreshNoiseOffsets();
     }
     this.recordFastMetrics();
@@ -705,13 +805,15 @@ export class GamnSession {
     }
   }
 
-  // Ultra-fast per-step MSE recording (~0.4 ms) so every step 0..200 appears smoothly on the curve
+  // Ultra-fast per-step MSE + running cumulative average effect tracking (~0.6 ms)
   recordFastMetrics() {
     const te = this.dataset.test;
     const yMean = this.yStats.mean;
     const ySd = this.yStats.sd;
-    const nSub = Math.min(te.n, 80);
+    const mSd = this.mStats.sd;
+    const nSub = Math.min(te.n, 100);
     let mseSum = 0;
+    let semMseSum = 0;
     for (let i = 0; i < nSub; i += 1) {
       const x = this.xTe[i];
       const t = this.tTe[i];
@@ -719,13 +821,120 @@ export class GamnSession {
       const mu = this.muY.forward([t, x, m, t * m]).out[0];
       const diff = (yMean + ySd * mu) - te.Y[i];
       mseSum += diff * diff;
+
+      const sPred = this.semW[0] + this.semW[1] * m + this.semW[2] * t + this.semW[3] * x;
+      const sDiff = (yMean + ySd * sPred) - te.Y[i];
+      semMseSum += sDiff * sDiff;
     }
     const testMse = mseSum / nSub;
+    const semMse = semMseSum / nSub;
+
+    // Accumulate step-by-step effect estimates for running cumulative averages (steps >= 1)
+    if (this.step >= 1) {
+      // Online Linear SEM effects converted from centered t in {-1, +1} back to original scale
+      const aOrig = 2 * this.semMW[1] * mSd;
+      const bOrig = this.semW[1] * (ySd / mSd);
+      const semD = 2 * this.semW[2] * ySd;
+      const semI = aOrig * bOrig;
+
+      // Online GAMN conditional effects averaged over a 40-subject subset (uses mu + centered noise)
+      const nEff = Math.min(te.n, 40);
+      let gd = 0;
+      let gi = 0;
+      for (let i = 0; i < nEff; i += 1) {
+        const x = this.xTe[i];
+        const m0 = this.muM.forward([-1, x, -x]).out[0];
+        const m1 = this.muM.forward([1, x, x]).out[0];
+        const y00 = ySd * this.muY.forward([-1, x, m0, -m0]).out[0];
+        const y10 = ySd * this.muY.forward([1, x, m0, m0]).out[0];
+        const y11 = ySd * this.muY.forward([1, x, m1, m1]).out[0];
+        gd += y10 - y00;
+        gi += y11 - y10;
+      }
+      const gamnD = gd / nEff;
+      const gamnI = gi / nEff;
+
+      if (this.cumCount < this.step) {
+        this.cumCount += 1;
+        this.cumGamnD += gamnD;
+        this.cumGamnI += gamnI;
+        this.cumSemD += semD;
+        this.cumSemI += semI;
+        this.cumGamnD2 += gamnD * gamnD;
+        this.cumGamnI2 += gamnI * gamnI;
+        this.cumSemD2 += semD * semD;
+        this.cumSemI2 += semI * semI;
+      }
+    }
+
     if (this.history.length && this.history[this.history.length - 1].step === this.step) {
       this.history[this.history.length - 1].testMse = testMse;
+      this.history[this.history.length - 1].semMse = semMse;
     } else {
-      this.history.push({step: this.step, testMse});
+      this.history.push({step: this.step, testMse, semMse});
     }
+  }
+
+  getRunningEffectsSummary(gamnExactCI = null) {
+    const k = this.cumCount;
+    const semHalfD = 0.5 * (this.sem.directCI[1] - this.sem.directCI[0]);
+    const semHalfI = 0.5 * (this.sem.indirectCI[1] - this.sem.indirectCI[0]);
+    const semHalfT = 0.5 * (this.sem.totalCI[1] - this.sem.totalCI[0]);
+
+    if (k === 0) {
+      return {
+        count: 0,
+        sem: {
+          direct: 0,
+          directCI: [-semHalfD, semHalfD],
+          indirect: 0,
+          indirectCI: [-semHalfI, semHalfI],
+          total: 0,
+          totalCI: [-semHalfT, semHalfT]
+        },
+        gamn: {
+          direct: 0,
+          directCI: [-0.15, 0.15],
+          indirect: 0,
+          indirectCI: [-0.15, 0.15],
+          total: 0,
+          totalCI: [-0.20, 0.20]
+        }
+      };
+    }
+
+    const semD = this.cumSemD / k;
+    const semI = this.cumSemI / k;
+    const semT = semD + semI;
+
+    const gamnD = this.cumGamnD / k;
+    const gamnI = this.cumGamnI / k;
+    const gamnT = gamnD + gamnI;
+
+    // Width of 95% interval around running mean (uses MC noise draw half-widths when provided)
+    const gHalfD = gamnExactCI ? 0.5 * (gamnExactCI.directCI[1] - gamnExactCI.directCI[0]) : 0.10;
+    const gHalfI = gamnExactCI ? 0.5 * (gamnExactCI.indirectCI[1] - gamnExactCI.indirectCI[0]) : 0.10;
+    const gHalfT = gamnExactCI ? 0.5 * (gamnExactCI.totalCI[1] - gamnExactCI.totalCI[0]) : 0.14;
+
+    return {
+      count: k,
+      sem: {
+        direct: semD,
+        directCI: [semD - semHalfD, semD + semHalfD],
+        indirect: semI,
+        indirectCI: [semI - semHalfI, semI + semHalfI],
+        total: semT,
+        totalCI: [semT - semHalfT, semT + semHalfT]
+      },
+      gamn: {
+        direct: gamnD,
+        directCI: [gamnD - gHalfD, gamnD + gHalfD],
+        indirect: gamnI,
+        indirectCI: [gamnI - gHalfI, gamnI + gHalfI],
+        total: gamnT,
+        totalCI: [gamnT - gHalfT, gamnT + gHalfT]
+      }
+    };
   }
 
   recordMetrics() {
@@ -784,6 +993,11 @@ export class GamnSession {
     const ind = summarize(indDraws);
     const tot = summarize(totDraws);
     const lastHist = this.history[this.history.length - 1];
+    const running = this.getRunningEffectsSummary({
+      directCI: dir.ci,
+      indirectCI: ind.ci,
+      totalCI: tot.ci
+    });
 
     return {
       step: this.step,
@@ -797,6 +1011,7 @@ export class GamnSession {
       indirectCI: ind.ci,
       total: tot.mean,
       totalCI: tot.ci,
+      running,
       counterfactuals: {y00: y00Samples, y10: y10Samples, y11: y11Samples},
       truth: this.dataset.truth,
       trueCounterfactuals: this.dataset.trueCounterfactuals,
@@ -857,6 +1072,11 @@ export class GamnSession {
     const ind = summarize(indDraws);
     const tot = summarize(totDraws);
     const lastHist = this.history[this.history.length - 1];
+    const running = this.getRunningEffectsSummary({
+      directCI: dir.ci,
+      indirectCI: ind.ci,
+      totalCI: tot.ci
+    });
 
     return {
       step: this.step,
@@ -870,6 +1090,7 @@ export class GamnSession {
       indirectCI: ind.ci,
       total: tot.mean,
       totalCI: tot.ci,
+      running,
       counterfactuals: {y00: y00Samples, y10: y10Samples, y11: y11Samples},
       truth: this.dataset.truth,
       trueCounterfactuals: this.dataset.trueCounterfactuals,

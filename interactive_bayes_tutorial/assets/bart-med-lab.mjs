@@ -4,9 +4,9 @@ import {
   generateBartMedPool,
   trueDirectEffect,
   trueIndirectEffect
-} from './bart-med-math.mjs?v=394abbcf88fe';
-import {math, tex} from './math.mjs?v=394abbcf88fe';
-import {playRounds, replicationStepMs} from './tutorial-ui.mjs?v=394abbcf88fe';
+} from './bart-med-math.mjs?v=caf2cd47c3e8';
+import {math, tex} from './math.mjs?v=caf2cd47c3e8';
+import {playRounds, replicationStepMs} from './tutorial-ui.mjs?v=caf2cd47c3e8';
 
 const PALETTE = {
   bart: '#1f6c70',

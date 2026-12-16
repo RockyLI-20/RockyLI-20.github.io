@@ -1,10 +1,10 @@
-import {math, tex} from './math.mjs?v=394abbcf88fe';
-import {observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=394abbcf88fe';
+import {math, tex} from './math.mjs?v=caf2cd47c3e8';
+import {observeResize, playRounds, replicationStepMs} from './tutorial-ui.mjs?v=caf2cd47c3e8';
 import {
   LATENT_MED_DEFAULTS,
   generateLatentMedPool,
   simulateLatentMedReplications
-} from './latent-med-math.mjs?v=394abbcf88fe';
+} from './latent-med-math.mjs?v=caf2cd47c3e8';
 
 const section = document.getElementById('latent-mediator');
 

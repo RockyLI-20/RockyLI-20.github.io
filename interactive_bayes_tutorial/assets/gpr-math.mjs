@@ -1,5 +1,5 @@
-import {dot} from './core-math.mjs?v=394abbcf88fe';
-import {choleskySolver} from './inference-math.mjs?v=394abbcf88fe';
+import {dot} from './core-math.mjs?v=caf2cd47c3e8';
+import {choleskySolver} from './inference-math.mjs?v=caf2cd47c3e8';
 
 export const noiseSd = 1.0;
 export const signalSd = 3;

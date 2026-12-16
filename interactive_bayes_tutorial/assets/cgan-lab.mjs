@@ -5,8 +5,8 @@ import {
   parseCganBundle,
   sampleNoiseBatch,
   summarizeDMatrix
-} from './cgan-math.mjs?v=394abbcf88fe';
-import {math, tex} from './math.mjs?v=394abbcf88fe';
+} from './cgan-math.mjs?v=caf2cd47c3e8';
+import {math, tex} from './math.mjs?v=caf2cd47c3e8';
 
 const PALETTE = {
   cgan: '#244d4f',

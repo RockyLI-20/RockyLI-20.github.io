@@ -2,8 +2,8 @@ import {
   GAN_DEFAULTS,
   GAN_TARGETS,
   GanSession
-} from './gan-math.mjs?v=394abbcf88fe';
-import {math, tex} from './math.mjs?v=394abbcf88fe';
+} from './gan-math.mjs?v=caf2cd47c3e8';
+import {math, tex} from './math.mjs?v=caf2cd47c3e8';
 
 const PALETTE = {
   real: '#53406d',

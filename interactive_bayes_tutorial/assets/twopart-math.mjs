@@ -1,4 +1,4 @@
-import {logistic} from './core-math.mjs?v=394abbcf88fe';
+import {logistic} from './core-math.mjs?v=caf2cd47c3e8';
 
 export const twoPartDomain = [-3, 3];
 export const twoPartBeta1 = 1.5; // Part 1 logistic slope for P(Y > 0 | x)

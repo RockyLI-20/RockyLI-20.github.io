@@ -2,8 +2,8 @@ import {
   CMAN_DEFAULTS,
   GamnSession,
   kde1D
-} from './cman-math.mjs?v=394abbcf88fe';
-import {math, tex} from './math.mjs?v=394abbcf88fe';
+} from './cman-math.mjs?v=caf2cd47c3e8';
+import {math, tex} from './math.mjs?v=caf2cd47c3e8';
 
 const PALETTE = {
   gamn: '#1f6c70',
@@ -146,27 +146,24 @@ function renderArchitectureSvg(svg, activePath) {
   `;
 }
 
-// 2. Upper-Left: Testing MSE Convergence (GAMN vs Linear SEM — Slide p. 33)
+// 2. Upper-Left: Testing MSE Convergence — BOTH GAMN and Linear SEM animate live together!
 function drawMseChart(canvas, snap) {
   const W = 360;
   const H = 204;
   const ctx = setupCanvas(canvas, W, H);
-  const pad = {left: 44, right: 16, top: 20, bottom: 34};
+  const pad = {left: 44, right: 16, top: 22, bottom: 34};
   const pw = W - pad.left - pad.right;
   const ph = H - pad.top - pad.bottom;
 
   const hist = snap.history;
-  const semMse = snap.sem.testMse;
+  const semFloor = snap.sem.testMse;
   const maxStep = snap.totalSteps;
 
-  let maxVal = semMse * 1.35;
-  for (const h of hist) {
-    if (h.testMse > maxVal) maxVal = h.testMse;
-  }
-  const yMax = Math.max(0.6, Math.ceil(maxVal * 1.15 * 2) / 2);
+  // Focus y-axis around the convergence zone (like Slide p. 33) so SEM vs GAMN gap is crystal clear
+  const yMax = Math.max(1.2, Math.ceil(semFloor * 2.5 * 2) / 2);
 
   const xPos = s => pad.left + (s / maxStep) * pw;
-  const yPos = v => pad.top + (1 - Math.min(yMax, v) / yMax) * ph;
+  const yPos = v => pad.top + (1 - Math.max(0, Math.min(yMax, v)) / yMax) * ph;
 
   // Grid
   ctx.strokeStyle = PALETTE.gridLine;
@@ -180,44 +177,56 @@ function drawMseChart(canvas, snap) {
     ctx.stroke();
   }
 
-  // Linear SEM horizontal dashed line
+  // Clip plot area so high Step 0 values enter cleanly from top edge
   ctx.save();
-  ctx.strokeStyle = PALETTE.sem;
-  ctx.lineWidth = 1.65;
-  ctx.setLineDash([5, 3]);
   ctx.beginPath();
-  ctx.moveTo(pad.left, yPos(semMse));
-  ctx.lineTo(W - pad.right, yPos(semMse));
-  ctx.stroke();
-  ctx.restore();
+  ctx.rect(pad.left, pad.top, pw, ph);
+  ctx.clip();
 
-  ctx.fillStyle = PALETTE.sem;
-  ctx.font = '600 9.5px "Source Sans 3", sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(`Linear SEM (${semMse.toFixed(2)})`, W - pad.right - 2, Math.max(pad.top + 10, yPos(semMse) - 5));
-
-  // GAMN Testing MSE curve
   if (hist.length > 0) {
+    // 1. Live Linear SEM curve (dashed terracotta) growing together with GAMN
+    ctx.save();
+    ctx.strokeStyle = PALETTE.sem;
+    ctx.lineWidth = 1.9;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    for (let i = 0; i < hist.length; i += 1) {
+      const px = xPos(hist[i].step);
+      const py = pad.top + (1 - (hist[i].semMse ?? semFloor) / yMax) * ph;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Live GAMN curve (solid teal) growing together with Linear SEM
     ctx.strokeStyle = PALETTE.gamn;
     ctx.lineWidth = 2.15;
     ctx.beginPath();
     for (let i = 0; i < hist.length; i += 1) {
       const px = xPos(hist[i].step);
-      const py = yPos(hist[i].testMse);
+      const py = pad.top + (1 - hist[i].testMse / yMax) * ph;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     ctx.stroke();
 
+    // Moving tip dots on both curves (when within plot yMax)
     const last = hist[hist.length - 1];
-    ctx.fillStyle = PALETTE.gamn;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(xPos(last.step), yPos(last.testMse), 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    const lastSem = last.semMse ?? semFloor;
+    for (const [val, col] of [[lastSem, PALETTE.sem], [last.testMse, PALETTE.gamn]]) {
+      if (val <= yMax * 1.02) {
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(xPos(last.step), yPos(val), 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
   }
+  ctx.restore();
 
   // Axis frame
   ctx.strokeStyle = PALETTE.axis;
@@ -237,15 +246,22 @@ function drawMseChart(canvas, snap) {
     ctx.fillText(yv.toFixed(1), pad.left - 6, yPos(yv) + 3.5);
   }
   ctx.textAlign = 'center';
-  for (let s = 0; s <= maxStep; s += 50) {
+  const tickStep = maxStep <= 300 ? 50 : maxStep <= 600 ? 100 : 200;
+  for (let s = 0; s <= maxStep; s += tickStep) {
     ctx.fillText(String(s), xPos(s), pad.top + ph + 14);
   }
   ctx.fillText('Training step', pad.left + pw / 2, H - 5);
 
-  ctx.font = '600 10px "Source Sans 3", sans-serif';
+  // Top legend showing both live values
+  const last = hist[hist.length - 1];
+  const curGamn = last ? last.testMse : snap.testMse;
+  const curSem = last && last.semMse !== undefined ? last.semMse : semFloor;
+  ctx.font = '600 9.5px "Source Sans 3", sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.gamn;
-  ctx.fillText(`— GAMN (${snap.testMse.toFixed(2)})`, pad.left + 8, pad.top + 11);
+  ctx.fillText(`— GAMN (${curGamn.toFixed(2)})`, pad.left + 4, 13);
+  ctx.fillStyle = PALETTE.sem;
+  ctx.fillText(`- - Linear SEM (${curSem.toFixed(2)})`, pad.left + 108, 13);
 }
 
 // 3. Upper-Right: Counterfactual Outcome Distributions Y(0, M(0)), Y(1, M(0)), Y(1, M(1))
@@ -380,74 +396,81 @@ function drawCounterfactualDensities(canvas, snap, activePath) {
   }
   ctx.fillText('Counterfactual outcome Y', pad.left + pw / 2, H - 5);
 
-  // Compact top legend
+  // Compact top legend with drawn dashed gray line swatch instead of word "dashed"
   ctx.font = '600 9.5px "Source Sans 3", sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.y00;
-  ctx.fillText('— Y(0,M(0))', pad.left + 4, 14);
+  ctx.fillText('— Y(0,M(0))', pad.left + 2, 14);
   ctx.fillStyle = PALETTE.y10;
-  ctx.fillText('— Y(1,M(0))', pad.left + 86, 14);
+  ctx.fillText('— Y(1,M(0))', pad.left + 82, 14);
   ctx.fillStyle = PALETTE.y11;
-  ctx.fillText('— Y(1,M(1))', pad.left + 168, 14);
+  ctx.fillText('— Y(1,M(1))', pad.left + 162, 14);
+
+  // Drawn gray dashed line + "Truth"
+  const sx = pad.left + 246;
+  ctx.save();
+  ctx.strokeStyle = '#6f777a';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(sx, 11);
+  ctx.lineTo(sx + 20, 11);
+  ctx.stroke();
+  ctx.restore();
   ctx.fillStyle = PALETTE.muted;
-  ctx.font = '400 9px "Source Sans 3", sans-serif';
-  ctx.fillText('dashed = truth', pad.left + 252, 14);
+  ctx.font = '600 9.5px "Source Sans 3", sans-serif';
+  ctx.fillText('Truth', sx + 24, 14);
 }
 
-// 4. Bottom Full-Width Forest Plot: True vs Linear SEM vs GAMN (with 95% CIs — Slide p. 34)
+// 4. Bottom Full-Width Forest Plot: True vs Running Cumulative Mean of Linear SEM & GAMN
 function drawEffectsForest(canvas, snap, activePath) {
   const W = 700;
   const H = 176;
   const ctx = setupCanvas(canvas, W, H);
-  const pad = {left: 118, right: 170, top: 20, bottom: 30};
+  const pad = {left: 118, right: 174, top: 20, bottom: 30};
   const pw = W - pad.left - pad.right;
   const ph = H - pad.top - pad.bottom;
 
+  const run = snap.running;
   const rows = [
     {
       key: 'direct',
       label: 'Direct Δ(T→Y)',
       truth: snap.truth.direct,
-      sem: snap.sem.direct,
-      semCI: snap.sem.directCI,
-      gamn: snap.direct,
-      gamnCI: snap.directCI
+      sem: run.sem.direct,
+      semCI: run.sem.directCI,
+      gamn: run.gamn.direct,
+      gamnCI: run.gamn.directCI
     },
     {
       key: 'indirect',
       label: 'Indirect Δ(T→M→Y)',
       truth: snap.truth.indirect,
-      sem: snap.sem.indirect,
-      semCI: snap.sem.indirectCI,
-      gamn: snap.indirect,
-      gamnCI: snap.indirectCI
+      sem: run.sem.indirect,
+      semCI: run.sem.indirectCI,
+      gamn: run.gamn.indirect,
+      gamnCI: run.gamn.indirectCI
     },
     {
       key: 'total',
       label: 'Total Effect',
       truth: snap.truth.total,
-      sem: snap.sem.total,
-      semCI: snap.sem.totalCI,
-      gamn: snap.total,
-      gamnCI: snap.totalCI
+      sem: run.sem.total,
+      semCI: run.sem.totalCI,
+      gamn: run.gamn.total,
+      gamnCI: run.gamn.totalCI
     }
   ];
 
-  // Determine x range
-  let lo = 0;
-  let hi = 2.6;
-  for (const r of rows) {
-    lo = Math.min(lo, r.truth, r.semCI[0], r.gamnCI[0]);
-    hi = Math.max(hi, r.truth, r.semCI[1], r.gamnCI[1]);
-  }
-  const xMin = Math.floor((lo - 0.2) * 2) / 2;
-  const xMax = Math.ceil((hi + 0.2) * 2) / 2;
-  const xPos = v => pad.left + ((v - xMin) / (xMax - xMin)) * pw;
+  // Stable x-axis domain so both SEM and GAMN glide smoothly without axis jumping
+  const xMin = -0.5;
+  const xMax = 2.6;
+  const xPos = v => pad.left + ((Math.max(xMin, Math.min(xMax, v)) - xMin) / (xMax - xMin)) * pw;
 
   // Vertical grid lines
   ctx.strokeStyle = PALETTE.gridLine;
   ctx.lineWidth = 1;
-  for (let v = Math.ceil(xMin * 2) / 2; v <= xMax; v += 0.5) {
+  for (let v = -0.5; v <= 2.51; v += 0.5) {
     const x = xPos(v);
     ctx.beginPath();
     ctx.moveTo(x, pad.top);
@@ -489,42 +512,49 @@ function drawEffectsForest(canvas, snap, activePath) {
     ctx.stroke();
     ctx.restore();
 
-    // Linear SEM (upper track)
-    const ySem = cy - 7;
-    ctx.strokeStyle = PALETTE.sem;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(xPos(r.semCI[0]), ySem);
-    ctx.lineTo(xPos(r.semCI[1]), ySem);
-    ctx.stroke();
-    ctx.fillStyle = PALETTE.sem;
-    ctx.beginPath();
-    ctx.arc(xPos(r.sem), ySem, 4.2, 0, Math.PI * 2);
-    ctx.fill();
+    if (run.count > 0) {
+      // Linear SEM (upper track — running mean across completed steps)
+      const ySem = cy - 7;
+      ctx.strokeStyle = PALETTE.sem;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(xPos(r.semCI[0]), ySem);
+      ctx.lineTo(xPos(r.semCI[1]), ySem);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.sem;
+      ctx.beginPath();
+      ctx.arc(xPos(r.sem), ySem, 4.2, 0, Math.PI * 2);
+      ctx.fill();
 
-    // GAMN (lower track)
-    const yGamn = cy + 8;
-    ctx.strokeStyle = PALETTE.gamn;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(xPos(r.gamnCI[0]), yGamn);
-    ctx.lineTo(xPos(r.gamnCI[1]), yGamn);
-    ctx.stroke();
-    ctx.fillStyle = PALETTE.gamn;
-    ctx.beginPath();
-    ctx.arc(xPos(r.gamn), yGamn, 4.5, 0, Math.PI * 2);
-    ctx.fill();
+      // GAMN (lower track — running mean across completed steps)
+      const yGamn = cy + 8;
+      ctx.strokeStyle = PALETTE.gamn;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(xPos(r.gamnCI[0]), yGamn);
+      ctx.lineTo(xPos(r.gamnCI[1]), yGamn);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.gamn;
+      ctx.beginPath();
+      ctx.arc(xPos(r.gamn), yGamn, 4.5, 0, Math.PI * 2);
+      ctx.fill();
 
-    // Right-hand numeric readout
-    ctx.textAlign = 'left';
-    ctx.font = '600 10px "Source Sans 3", sans-serif';
-    ctx.fillStyle = PALETTE.sem;
-    ctx.fillText(`SEM ${r.sem.toFixed(2)}`, W - pad.right + 10, ySem + 3.5);
-    ctx.fillStyle = PALETTE.gamn;
-    ctx.fillText(`GAMN ${r.gamn.toFixed(2)}`, W - pad.right + 10, yGamn + 3.5);
-    ctx.fillStyle = PALETTE.truth;
-    ctx.font = '400 10px "Source Sans 3", sans-serif';
-    ctx.fillText(`True ${r.truth.toFixed(2)}`, W - pad.right + 94, cy + 3.5);
+      // Right-hand numeric readout
+      ctx.textAlign = 'left';
+      ctx.font = '600 10px "Source Sans 3", sans-serif';
+      ctx.fillStyle = PALETTE.sem;
+      ctx.fillText(`SEM ${r.sem.toFixed(2)}`, W - pad.right + 10, ySem + 3.5);
+      ctx.fillStyle = PALETTE.gamn;
+      ctx.fillText(`GAMN ${r.gamn.toFixed(2)}`, W - pad.right + 10, yGamn + 3.5);
+      ctx.fillStyle = PALETTE.truth;
+      ctx.font = '400 10px "Source Sans 3", sans-serif';
+      ctx.fillText(`True ${r.truth.toFixed(2)}`, W - pad.right + 96, cy + 3.5);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = PALETTE.truth;
+      ctx.font = '400 10px "Source Sans 3", sans-serif';
+      ctx.fillText(`True ${r.truth.toFixed(2)}`, W - pad.right + 10, cy + 3.5);
+    }
 
     ctx.restore();
   });
@@ -540,10 +570,14 @@ function drawEffectsForest(canvas, snap, activePath) {
   ctx.fillStyle = PALETTE.muted;
   ctx.font = '400 10px "Source Sans 3", sans-serif';
   ctx.textAlign = 'center';
-  for (let v = Math.ceil(xMin * 2) / 2; v <= xMax; v += 0.5) {
+  for (let v = -0.5; v <= 2.51; v += 0.5) {
     ctx.fillText(v.toFixed(1), xPos(v), pad.top + ph + 14);
   }
-  ctx.fillText('Estimated causal effect', pad.left + pw / 2, H - 4);
+  ctx.fillText(
+    run.count > 0 ? `Running mean effect across ${run.count} steps` : 'Click Run live to track running mean effects',
+    pad.left + pw / 2,
+    H - 4
+  );
 }
 
 function initCmanLab() {
@@ -554,6 +588,8 @@ function initCmanLab() {
   const compValue = document.getElementById('cman-kappa-value');
   const drawsInput = document.getElementById('cman-draws');
   const drawsValue = document.getElementById('cman-draws-value');
+  const stepsInput = document.getElementById('cman-steps');
+  const stepsValue = document.getElementById('cman-steps-value');
   const liveBtn = document.getElementById('cman-live');
   const stepBtn = document.getElementById('cman-step');
   const resetBtn = document.getElementById('cman-reset');
@@ -575,6 +611,7 @@ function initCmanLab() {
   let state = {
     complexity: CMAN_DEFAULTS.complexity,
     nNoiseDraws: CMAN_DEFAULTS.nNoiseDraws,
+    totalSteps: CMAN_DEFAULTS.totalSteps,
     activePath: 'all'
   };
   let session = null;
@@ -592,12 +629,19 @@ function initCmanLab() {
 
   function updateArchFormula(snap) {
     const p = state.activePath;
+    const run = snap.running;
     if (p === 'direct') {
-      archFormula.innerHTML = `<strong>Direct</strong> ${math(tex`\Delta_{T\to Y}=\mathbb E[\hat Y(1,\hat M(0))-\hat Y(0,\hat M(0))]`)} · GAMN <strong>${snap.direct.toFixed(2)}</strong> vs SEM ${snap.sem.direct.toFixed(2)} (True ${snap.truth.direct.toFixed(2)})`;
+      archFormula.innerHTML = run.count > 0
+        ? `<strong>Direct</strong> ${math(tex`\Delta_{T\to Y}=\mathbb E[\hat Y(1,\hat M(0))-\hat Y(0,\hat M(0))]`)} · GAMN <strong>${run.gamn.direct.toFixed(2)}</strong> vs SEM ${run.sem.direct.toFixed(2)} (True ${snap.truth.direct.toFixed(2)})`
+        : `<strong>Direct</strong> ${math(tex`\Delta_{T\to Y}=\mathbb E[\hat Y(1,\hat M(0))-\hat Y(0,\hat M(0))]`)} · True ${snap.truth.direct.toFixed(2)}`;
     } else if (p === 'indirect') {
-      archFormula.innerHTML = `<strong>Indirect</strong> ${math(tex`\Delta_{T\to M\to Y}=\mathbb E[\hat Y(1,\hat M(1))-\hat Y(1,\hat M(0))]`)} · GAMN <strong>${snap.indirect.toFixed(2)}</strong> vs SEM ${snap.sem.indirect.toFixed(2)} (True ${snap.truth.indirect.toFixed(2)})`;
+      archFormula.innerHTML = run.count > 0
+        ? `<strong>Indirect</strong> ${math(tex`\Delta_{T\to M\to Y}=\mathbb E[\hat Y(1,\hat M(1))-\hat Y(1,\hat M(0))]`)} · GAMN <strong>${run.gamn.indirect.toFixed(2)}</strong> vs SEM ${run.sem.indirect.toFixed(2)} (True ${snap.truth.indirect.toFixed(2)})`
+        : `<strong>Indirect</strong> ${math(tex`\Delta_{T\to M\to Y}=\mathbb E[\hat Y(1,\hat M(1))-\hat Y(1,\hat M(0))]`)} · True ${snap.truth.indirect.toFixed(2)}`;
     } else if (p === 'total') {
-      archFormula.innerHTML = `<strong>Total</strong> ${math(tex`\Delta_{\mathrm{TE}}=\Delta_{T\to Y}+\Delta_{T\to M\to Y}`)} · GAMN <strong>${snap.total.toFixed(2)}</strong> vs SEM ${snap.sem.total.toFixed(2)} (True ${snap.truth.total.toFixed(2)})`;
+      archFormula.innerHTML = run.count > 0
+        ? `<strong>Total</strong> ${math(tex`\Delta_{\mathrm{TE}}=\Delta_{T\to Y}+\Delta_{T\to M\to Y}`)} · GAMN <strong>${run.gamn.total.toFixed(2)}</strong> vs SEM ${run.sem.total.toFixed(2)} (True ${snap.truth.total.toFixed(2)})`
+        : `<strong>Total</strong> ${math(tex`\Delta_{\mathrm{TE}}=\Delta_{T\to Y}+\Delta_{T\to M\to Y}`)} · True ${snap.truth.total.toFixed(2)}`;
     } else {
       archFormula.innerHTML = `${math(tex`\hat M=G_M(Z_M,T,X),\ \hat Y=G_Y(Z_Y,T,X,\hat M)`)} · ${math(tex`N_g=${state.nNoiseDraws}`)} noise draws`;
     }
@@ -621,9 +665,14 @@ function initCmanLab() {
     mseCap.innerHTML = `GAMN MSE <span class="${mseCls}">${snap.testMse.toFixed(2)}</span> vs Linear SEM <strong>${snap.sem.testMse.toFixed(2)}</strong>`;
     densCap.innerHTML = `GAMN generates skewed counterfactual densities (${math(tex`n_{\mathrm{testing}}=200`)})`;
 
-    const gamnErr = Math.abs(snap.direct - snap.truth.direct) + Math.abs(snap.indirect - snap.truth.indirect);
-    const semErr = Math.abs(snap.sem.direct - snap.truth.direct) + Math.abs(snap.sem.indirect - snap.truth.indirect);
-    forestCap.innerHTML = `Total |bias| (Direct + Indirect): GAMN <strong>${gamnErr.toFixed(2)}</strong> vs Linear SEM <strong>${semErr.toFixed(2)}</strong> · 95% CI from ${math(tex`N_g=${state.nNoiseDraws}`)} draws`;
+    const run = snap.running;
+    if (run.count === 0) {
+      forestCap.innerHTML = `Running cumulative mean starts once training begins · 95% CI from ${math(tex`N_g=${state.nNoiseDraws}`)} draws`;
+    } else {
+      const gamnErr = Math.abs(run.gamn.direct - snap.truth.direct) + Math.abs(run.gamn.indirect - snap.truth.indirect);
+      const semErr = Math.abs(run.sem.direct - snap.truth.direct) + Math.abs(run.sem.indirect - snap.truth.indirect);
+      forestCap.innerHTML = `Running mean (${run.count} steps) |bias|: GAMN <strong>${gamnErr.toFixed(2)}</strong> vs Linear SEM <strong>${semErr.toFixed(2)}</strong>`;
+    }
 
     if (snap.step === 0) {
       statusEl.innerHTML = `Step 0: Untrained ${math(tex`G_M`)} and ${math(tex`G_Y`)}. Click Run live to train both CGAN blocks.`;
@@ -640,18 +689,22 @@ function initCmanLab() {
     stopLive();
     compValue.textContent = state.complexity.toFixed(1);
     drawsValue.textContent = String(state.nNoiseDraws);
+    stepsValue.textContent = String(state.totalSteps);
     session = new GamnSession({
       complexity: state.complexity,
       nNoiseDraws: state.nNoiseDraws,
-      totalSteps: CMAN_DEFAULTS.totalSteps
+      totalSteps: state.totalSteps
     });
     renderAll(false);
   }
 
   function tick(now) {
-    if (now - lastFrameMs >= 20) {
+    if (now - lastFrameMs >= 18) {
       lastFrameMs = now;
-      session.trainOneStep();
+      const stride = state.totalSteps >= 500 ? 2 : 1;
+      for (let k = 0; k < stride && session.step < session.totalSteps; k += 1) {
+        session.trainOneStep();
+      }
       const finished = session.step >= session.totalSteps;
       if (finished) {
         session.refreshNoiseOffsets();
@@ -688,6 +741,12 @@ function initCmanLab() {
     drawsValue.textContent = String(state.nNoiseDraws);
     ensureInit();
     renderAll();
+  });
+
+  stepsInput.addEventListener('input', () => {
+    state.totalSteps = Number(stepsInput.value);
+    ensureInit();
+    rebuildSession();
   });
 
   pathRadios.forEach(radio => {
@@ -729,10 +788,12 @@ function initCmanLab() {
     state = {
       complexity: CMAN_DEFAULTS.complexity,
       nNoiseDraws: CMAN_DEFAULTS.nNoiseDraws,
+      totalSteps: CMAN_DEFAULTS.totalSteps,
       activePath: 'all'
     };
     compInput.value = String(state.complexity);
     drawsInput.value = String(state.nNoiseDraws);
+    stepsInput.value = String(state.totalSteps);
     pathRadios.forEach(r => { r.checked = r.value === 'all'; });
     ensureInit();
     rebuildSession();

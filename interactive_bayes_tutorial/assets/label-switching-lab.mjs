@@ -1,4 +1,4 @@
-import {math} from './math.mjs?v=394abbcf88fe';
+import {math} from './math.mjs?v=caf2cd47c3e8';
 import {
   drawMixtureFromRaw,
   mixtureComponentDensity,
@@ -6,8 +6,8 @@ import {
   mixtureLogLikelihood,
   runPermutationSampler2D,
   swapTwoComponents
-} from './mixture-math.mjs?v=394abbcf88fe';
-import {createPlot, observeResize, playRounds} from './tutorial-ui.mjs?v=394abbcf88fe';
+} from './mixture-math.mjs?v=caf2cd47c3e8';
+import {createPlot, observeResize, playRounds} from './tutorial-ui.mjs?v=caf2cd47c3e8';
 
 const {d3, Plot} = window;
 const byId = id => document.getElementById(id);

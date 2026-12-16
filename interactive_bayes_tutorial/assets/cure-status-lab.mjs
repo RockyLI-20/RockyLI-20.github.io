@@ -1,11 +1,11 @@
-import {math, tex} from './math.mjs?v=394abbcf88fe';
-import {observeResize} from './tutorial-ui.mjs?v=394abbcf88fe';
+import {math, tex} from './math.mjs?v=caf2cd47c3e8';
+import {observeResize} from './tutorial-ui.mjs?v=caf2cd47c3e8';
 import {
   CURE_STATUS_DEFAULTS,
   evaluateCureStatus,
   generateCureCohortPool,
   sampleLatentCureDraws
-} from './cure-status-math.mjs?v=394abbcf88fe';
+} from './cure-status-math.mjs?v=caf2cd47c3e8';
 
 const details = document.getElementById('cure-status-lab');
 

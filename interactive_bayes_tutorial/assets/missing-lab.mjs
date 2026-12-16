@@ -1,10 +1,10 @@
-import {math, tex} from './math.mjs?v=394abbcf88fe';
-import {createPlot, observeResize} from './tutorial-ui.mjs?v=394abbcf88fe';
+import {math, tex} from './math.mjs?v=caf2cd47c3e8';
+import {createPlot, observeResize} from './tutorial-ui.mjs?v=caf2cd47c3e8';
 import {
   MISSING_DEFAULTS,
   applyMissingMechanism,
   generateCompleteData
-} from './missing-math.mjs?v=394abbcf88fe';
+} from './missing-math.mjs?v=caf2cd47c3e8';
 
 const section = document.getElementById('missing-types');
 

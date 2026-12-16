@@ -1,6 +1,6 @@
-import {dot, logistic, softplus} from './core-math.mjs?v=394abbcf88fe';
-import {choleskySolver} from './inference-math.mjs?v=394abbcf88fe';
-import {calibrateLogisticIntercept} from './missing-math.mjs?v=394abbcf88fe';
+import {dot, logistic, softplus} from './core-math.mjs?v=caf2cd47c3e8';
+import {choleskySolver} from './inference-math.mjs?v=caf2cd47c3e8';
+import {calibrateLogisticIntercept} from './missing-math.mjs?v=caf2cd47c3e8';
 
 export const SOI_DEFAULTS = Object.freeze({
   gridSize: 24,
