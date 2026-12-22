@@ -85,13 +85,12 @@
   .site-entry > .site-entry-revealed { animation: site-enter .52s cubic-bezier(.2, .75, .25, 1) backwards; }
 
   .hero-profile,
-  .hero .intro > * { animation: hero-rise .44s cubic-bezier(.2, .75, .25, 1) backwards; }
+  .hero .intro > * { animation: hero-rise .733s cubic-bezier(.2, .75, .25, 1) backwards; }
   .hero .hello,
-  .hero .intro h1 { animation-delay: .07s; }
+  .hero .intro h1 { animation-delay: .117s; }
   .hero .role,
-  .hero .lede { animation-delay: .14s; }
-  .hero .actions { animation-delay: .21s; }
-  .path-highlight { transition: transform 210ms ease-out, width 210ms ease-out, height 210ms ease-out, opacity 140ms ease-out; }
+  .hero .lede { animation-delay: .233s; }
+  .hero .actions { animation-delay: .35s; }
   .path-link,
   .topic-button > span:last-child,
   .reading-toggle > span { transition: transform 180ms ease-out; }
@@ -107,18 +106,6 @@
   to { opacity: 1; transform: none; }
 }
 
-.pathways .paths { position: relative; isolation: isolate; }
-.path-highlight {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  border-radius: 5px;
-  background: #e8efe1;
-  opacity: 0;
-  pointer-events: none;
-}
-.path-highlight.visible { opacity: 1; }
 .path-link { display: inline-block; }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {

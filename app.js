@@ -33,35 +33,6 @@ if (lowerSections.length && 'IntersectionObserver' in window &&
 }
 
 const buttons = document.querySelectorAll('.topic-button');
-const paths = document.querySelector('.pathways .paths');
-if (paths) {
-  const highlight = document.createElement('span');
-  highlight.className = 'path-highlight';
-  highlight.setAttribute('aria-hidden', 'true');
-  paths.prepend(highlight);
-
-  function highlightPath(link) {
-    if (link) {
-      const card = link.getBoundingClientRect();
-      const grid = paths.getBoundingClientRect();
-      highlight.style.width = `${card.width}px`;
-      highlight.style.height = `${card.height}px`;
-      highlight.style.transform = `translate(${card.left - grid.left}px, ${link.offsetTop}px)`;
-    }
-    highlight.classList.toggle('visible', Boolean(link));
-  }
-
-  paths.addEventListener('pointerover', event => {
-    if (event.pointerType === 'mouse') highlightPath(event.target.closest('.paths > a'));
-  });
-  paths.addEventListener('pointerleave', () => highlightPath(paths.querySelector('a:focus-visible')));
-  paths.addEventListener('focusin', event => highlightPath(event.target.closest('.paths > a')));
-  paths.addEventListener('focusout', event => {
-    if (!paths.contains(event.relatedTarget)) highlightPath(null);
-  });
-  window.addEventListener('resize', () => highlightPath(paths.querySelector('a:focus-visible, a:hover')));
-}
-
 function setPanel(button, panel, open) {
   const accordion = button.matches('.topic-button, .reading-toggle');
   const from = accordion && !panel.hidden ? panel.getBoundingClientRect().height : 0;
