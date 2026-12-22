@@ -72,6 +72,26 @@
 .home-news .news-entry { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: baseline; gap: 1.35rem; }
 .news-entry time { color: var(--accent); font-size: .94rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .home-news .news-entry h3 { margin: 0 0 .4rem; font-size: clamp(1.2rem, 2vw, 1.45rem); }
+.home-news .timeline {
+  margin-left: .3rem;
+  padding-left: 1.35rem;
+  border-left: 1px solid #c9d0c5;
+}
+.home-news .news-entry {
+  position: relative;
+  border-top: 0;
+}
+.home-news .news-entry::before {
+  content: "";
+  position: absolute;
+  top: 1.6rem;
+  left: calc(-1.35rem - .5px);
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateX(-50%);
+}
 .news-location { display: flex; align-items: center; gap: .55rem; color: var(--muted); }
 .news-pin { display: inline-grid; place-items: center; flex: none; width: .72em; height: .72em; border: 1px solid currentColor; border-radius: 50% 50% 50% 0; color: var(--accent); transform: rotate(-45deg); }
 .news-pin::after { content: ""; width: .22em; height: .22em; border-radius: 50%; background: currentColor; }
@@ -80,14 +100,17 @@
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .site-entry > .site-entry-pending:not(:focus-within) { opacity: 0; transform: translateY(10px); }
+  .site-entry > .site-entry-pending:not(.home-news):not(:focus-within) { opacity: 0; transform: translateY(10px); }
   .site-entry > :first-child:not(.hero),
-  .site-entry > .site-entry-revealed { animation: site-enter .52s cubic-bezier(.2, .75, .25, 1) backwards; }
+  .site-entry > .site-entry-revealed:not(.home-news) { animation: site-enter .52s cubic-bezier(.2, .75, .25, 1) backwards; }
 
   .hero-profile,
   .hero .intro > * { animation: hero-rise .733s cubic-bezier(.2, .75, .25, 1) backwards; }
-  .hero .hello,
-  .hero .intro h1 { animation-delay: .117s; }
+  .hero .hello { animation-delay: .117s; }
+  .hero .intro h1 {
+    animation-name: hero-name-rise;
+    animation-delay: .117s;
+  }
   .hero .role,
   .hero .lede { animation-delay: .233s; }
   .hero .actions { animation-delay: .35s; }
@@ -104,6 +127,11 @@
 @keyframes hero-rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
+}
+
+@keyframes hero-name-rise {
+  from { opacity: 0; transform: translateY(8px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
 }
 
 .path-link { display: inline-block; }
