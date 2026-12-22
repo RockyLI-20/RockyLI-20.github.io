@@ -33,19 +33,60 @@ if (lowerSections.length && 'IntersectionObserver' in window &&
 }
 
 const buttons = document.querySelectorAll('.topic-button');
+const paths = document.querySelector('.pathways .paths');
+if (paths) {
+  const highlight = document.createElement('span');
+  highlight.className = 'path-highlight';
+  highlight.setAttribute('aria-hidden', 'true');
+  paths.prepend(highlight);
+
+  function highlightPath(link) {
+    if (link) {
+      const card = link.getBoundingClientRect();
+      const grid = paths.getBoundingClientRect();
+      highlight.style.width = `${card.width}px`;
+      highlight.style.height = `${card.height}px`;
+      highlight.style.transform = `translate(${card.left - grid.left}px, ${link.offsetTop}px)`;
+    }
+    highlight.classList.toggle('visible', Boolean(link));
+  }
+
+  paths.addEventListener('pointerover', event => {
+    if (event.pointerType === 'mouse') highlightPath(event.target.closest('.paths > a'));
+  });
+  paths.addEventListener('pointerleave', () => highlightPath(paths.querySelector('a:focus-visible')));
+  paths.addEventListener('focusin', event => highlightPath(event.target.closest('.paths > a')));
+  paths.addEventListener('focusout', event => {
+    if (!paths.contains(event.relatedTarget)) highlightPath(null);
+  });
+  window.addEventListener('resize', () => highlightPath(paths.querySelector('a:focus-visible, a:hover')));
+}
+
 function setPanel(button, panel, open) {
+  const accordion = button.matches('.topic-button, .reading-toggle');
+  const from = accordion && !panel.hidden ? panel.getBoundingClientRect().height : 0;
+  const measured = getComputedStyle(panel);
+  const paddingTop = measured.paddingTop;
+  const paddingBottom = measured.paddingBottom;
   button.setAttribute('aria-expanded', String(open));
   panel.getAnimations().forEach(animation => animation.cancel());
   panel.hidden = false;
-  const height = panel.scrollHeight;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || (accordion && !from && !open)) {
+    panel.style.overflow = '';
     panel.hidden = !open;
     return;
   }
+  const height = panel.scrollHeight;
   panel.style.overflow = 'hidden';
+  const resting = getComputedStyle(panel);
+  const expanded = {height: `${height}px`, paddingTop: resting.paddingTop, paddingBottom: resting.paddingBottom};
+  const collapsed = {height: '0px', paddingTop: '0px', paddingBottom: '0px'};
+  const start = from ? {height: `${from}px`, paddingTop, paddingBottom} : collapsed;
   const animation = panel.animate(
-    open ? [{height:'0px', opacity:0}, {height:`${height}px`, opacity:1}] : [{height:`${height}px`, opacity:1}, {height:'0px', opacity:0}],
-    {duration:400, easing:'ease-in-out'}
+    accordion ? [start, open ? expanded : collapsed] :
+      (open ? [{height:'0px', opacity:0}, {height:`${height}px`, opacity:1}] : [{height:`${height}px`, opacity:1}, {height:'0px', opacity:0}]),
+    accordion ? {duration: open ? 380 : 280, easing: 'cubic-bezier(.2, 0, 0, 1)'} :
+      {duration:400, easing:'ease-in-out'}
   );
   animation.onfinish = () => {
     panel.style.overflow = '';
@@ -57,7 +98,7 @@ document.querySelectorAll('.disclosure-button').forEach(button => button.addEven
   const open = button.getAttribute('aria-expanded') !== 'true';
   setPanel(button, panel, open);
   const icon = button.querySelector('[aria-hidden]');
-  if (icon) icon.textContent = open ? '−' : '+';
+  if (icon && !button.matches('.reading-toggle')) icon.textContent = open ? '−' : '+';
 }));
 let topicsPromise;
 let current = -1;
@@ -115,7 +156,10 @@ buttons.forEach(button => button.addEventListener('click', async () => {
     setPanel(button, panel, true);
 
   } catch {
-    if (current === index) panel.textContent = 'Unable to load the reading list. Please try again.';
+    if (current === index) {
+      panel.textContent = 'Unable to load the reading list. Please try again.';
+      setPanel(button, panel, true);
+    }
     topicsPromise = null;
   }
 }));
